@@ -1,0 +1,152 @@
+# ❦ Marginalia
+
+**A local website for every passage you've highlighted on your Kindle and in Calibre.**
+
+Marginalia reads your Calibre library and your Kindle's `My Clippings.txt` and shows your annotations as a library of covers. Each book has its own page of quotes, and there's also a reading journal and full-text search. When you plug in your Kindle and sync it with Calibre, new highlights appear on their own, without reloading the page.
+
+Everything runs on your computer. Nothing is uploaded, and there's no account.
+
+---
+
+## Contents
+
+- [Features](#features)
+- [Requirements](#requirements)
+- [Getting started](#getting-started)
+- [Settings](#settings)
+- [How your Kindle highlights get here](#how-your-kindle-highlights-get-here)
+- [How it works](#how-it-works)
+- [Privacy](#privacy)
+- [Troubleshooting](#troubleshooting)
+- [Project structure](#project-structure)
+
+---
+
+## Features
+
+- **Library:** a cover grid of every book you've annotated. Books with no annotations are hidden. Sort by most recent, most highlighted, title or author.
+- **Random highlight:** the home page shows one of your highlights at random. Press ↻ to see another.
+- **Book pages:** quotes with their page, location and date, and your notes. Show them in book order or by date, filter within a book, copy one quote, or copy/export all of a book's highlights as Markdown (handy for Obsidian or Notion).
+- **Journal:** all highlights in date order, grouped by month, with a chart of how much you highlighted each month.
+- **Search:** press `/` to search highlights, notes, titles and authors. Accents don't matter: `eleve` finds `élevé`.
+- **Live sync:** open pages update a few seconds after Calibre imports new clippings.
+- **Kindle-only books:** books you bought on Kindle that were never added to Calibre still appear. Their cover, description and genre are fetched from Apple Books or Open Library.
+- **Cleaned-up clippings:** when you extend a highlight, the Kindle saves it again as a new entry. Marginalia keeps only the final version and attaches each note to its highlight.
+- **Highlights from Calibre's viewer:** highlights you made in Calibre's own e-book viewer appear too.
+- **Light and dark themes**, and it works on mobile.
+
+## Requirements
+
+- **[Node.js](https://nodejs.org) 22.13 or newer.** Check with `node -v`.
+- **A [Calibre](https://calibre-ebook.com) library.**
+- Optionally, a **Kindle** whose clippings you import into Calibre.
+
+There is no `npm install` step. The project has no dependencies: it uses Node's built-in SQLite module to read Calibre's database.
+
+## Getting started
+
+```sh
+cd marginalia
+npm start
+```
+
+Then open **<http://localhost:4321>**.
+
+On first launch you'll see a **welcome screen**:
+
+1. **Calibre library folder:** usually filled in for you, because Marginalia reads it from Calibre's own preferences. Otherwise, click one of the folders it found or paste a path. This is the folder that contains `metadata.db`. In Calibre, right-click the library icon and choose *Show library folder*.
+2. **Kindle clippings file (optional):** leave it empty and Marginalia finds the "My Clippings" file Calibre imported into your library. To use a specific file, paste its path. Paths copied from Terminal (`My\ Clippings\ \(597\)`) and `~/…` both work.
+3. **Fetch book details from the web:** on by default. See [Privacy](#privacy).
+4. Click **Open my library →**.
+
+A green ✓ next to a field means the path is valid. The library check also confirms that `metadata.db` exists, and the clippings check tells you how many clippings and books it found.
+
+To stop the server, press `Ctrl+C` in the terminal.
+
+## Settings
+
+Click the **gear icon** in the top bar to change these settings at any time. Changes apply immediately, with no restart.
+
+| Setting | What it does |
+| --- | --- |
+| Calibre library folder | The library to read, i.e. the folder that contains `metadata.db`. |
+| Kindle clippings file | Path to `My Clippings.txt`. Leave it empty to auto-detect it. Auto-detect keeps working if Calibre renames the folder. |
+| Fetch book details from the web | Fetch the cover, description and genre for annotated books that aren't in Calibre. |
+| Store region | Which Apple Books store to search first. Match it to the language of your books. |
+| Look up missing books / Re-fetch all | Retry books that weren't found, or refresh every book's details. |
+
+Settings are saved in `config.json` in the project folder (see `config.example.json`). Environment variables override them:
+
+```sh
+CALIBRE_LIBRARY="/path/to/Calibre Library" \
+CLIPPINGS_PATH="/path/to/My Clippings.txt" \
+PORT=8080 npm start
+```
+
+## How your Kindle highlights get here
+
+1. Plug your Kindle into your computer.
+2. In Calibre, import the clippings. Calibre stores them as a book called **"My Clippings"** by **Kindle**, with a TXT file.
+3. Marginalia notices that the file changed, re-reads it, and updates any open page. A toast says, for example, "✨ 3 new highlights synced from your Kindle".
+
+The Kindle's `My Clippings.txt` file only ever grows: deleting a highlight on the Kindle doesn't remove it from the file. Marginalia shows everything the file contains.
+
+## How it works
+
+```
+ Kindle ──sync──▶ Calibre library ─────────┐
+                  ├─ metadata.db (books, covers, viewer highlights)
+                  └─ Kindle/My Clippings (…)/My Clippings - Kindle.txt
+                                            │  read-only, watched for changes
+                                            ▼
+                         server.js (Node, port 4321) ──▶ browser (public/)
+                                            │                ▲
+                     Apple Books / Open Library   live updates (Server-Sent Events)
+                     (Kindle-only books, cached in data/)
+```
+
+- **Parsing:** works with French and English Kindle clippings (and, mostly, Spanish, German and Italian), and with mixed Windows/Mac line endings.
+- **Matching to Calibre:** a Kindle book is matched to a Calibre book by **title and author**, so two books with similar titles don't get mixed up. Kindle additions such as "(French Edition)" or a publisher's series name are ignored.
+- **Cleaning up:** Kindle saves a new clipping every time you extend a highlight. When two clippings overlap and one contains the other, only the longest one is kept. A note is attached to the highlight at the same location. Bookmarks are ignored.
+- **Online details:** a result from Apple Books or Open Library is used only if both the **title and author** match. A book with no reliable match keeps a generated cover. Results and covers are cached in `data/`, so each book is looked up once. Books that weren't found are retried after two weeks.
+- **Calibre is never modified.** The database is opened read-only.
+
+## Privacy
+
+- The server listens only on `127.0.0.1`, so other devices on your network can't reach it. It refuses requests addressed to any host other than `localhost`, and settings can only be changed with JSON requests, which websites you visit can't send to it.
+- The web lookup sends **only a book's title and author** to Apple's iTunes Search API and Open Library, and only for books that aren't in Calibre. Neither service needs an account or API key. To turn it off, uncheck *Fetch book details from the web* in Settings; deleting `data/` also removes everything that was cached.
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| `Port 4321 is already in use` | Marginalia is probably already running. Otherwise, start it on another port: `PORT=4322 npm start`. |
+| `No metadata.db here` | You picked a folder inside the library. Choose the top-level library folder. |
+| New highlights don't appear | Make sure Calibre actually imported the new clippings (the "My Clippings" book should have a recent date). The page updates within about 5 seconds. |
+| A Kindle-only book has the wrong cover | Open Settings → **Re-fetch all**. If it's still wrong, set the store region to the book's country. |
+| Errors mentioning `node:sqlite` | Your Node is too old. Install Node 22.13 or newer. |
+
+## Project structure
+
+```
+server.js            HTTP server: API, covers, live updates, settings
+lib/clippings.js     Kindle "My Clippings" parser, de-duplication, notes
+lib/calibre.js       Read-only access to Calibre's metadata.db
+lib/library.js       Builds the data model, matches Kindle books to Calibre
+lib/enrich.js        Book details from Apple Books / Open Library, with a cache
+lib/config.js        Settings: load/save, path checks, auto-detection
+public/              The website (plain HTML, CSS and JavaScript, no build step)
+config.json          Your settings (created by the setup screen, git-ignored)
+data/                Cached book details and covers from the web (git-ignored)
+```
+
+API endpoints (all on `localhost`):
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/library` | All annotated books and their highlights (returns `409` until setup is done) |
+| GET | `/api/events` | Server-Sent Events: sent when the library changes |
+| GET / POST | `/api/settings` | Read / save settings |
+| POST | `/api/settings/validate` | Check paths without saving |
+| POST | `/api/metadata/refresh` | Look up book details (`{"force": true}` to re-fetch all) |
+| GET | `/cover/:calibreId`, `/cover/web/:id` | Cover images |

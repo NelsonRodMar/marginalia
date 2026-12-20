@@ -1,0 +1,6 @@
+# Personal settings (paths to your library) — created by the setup screen
+config.json
+# Cached book details and covers fetched from the web
+data/
+node_modules/
+.DS_Store
