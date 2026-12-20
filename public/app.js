@@ -1,5 +1,7 @@
 // Marginalia — client
 
+import { openShare } from './share.js';
+
 const app = document.getElementById('app');
 const searchInput = document.getElementById('search');
 const toastEl = document.getElementById('toast');
@@ -223,6 +225,7 @@ function heroHTML(item) {
     <div class="hero-cite"><span class="dash"></span>
       <a href="#/book/${book.id}?h=${h.id}">${esc(book.title)}</a>
       <span>${esc(book.authors.join(', '))}</span>
+      <button class="hero-share" data-share-hero data-book="${book.id}" data-id="${h.id}" title="Share as an image"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>Share</button>
     </div>`;
 }
 
@@ -288,6 +291,8 @@ function renderLibrary() {
 }
 
 function bindShuffle() {
+  const share = document.querySelector('[data-share-hero]');
+  share?.addEventListener('click', () => shareHighlight(share.dataset.book, share.dataset.id));
   document.getElementById('shuffle')?.addEventListener('click', () => {
     const hero = document.getElementById('hero');
     hero.style.opacity = 0;
@@ -325,6 +330,7 @@ function hlHTML(h, book, { terms = [], showBook = false } = {}) {
       ${meta.join('<span class="sep"></span>')}
       <span class="hl-actions">
         <button data-copy title="Copy quote"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copy</button>
+        ${h.text ? `<button data-share title="Share as an image"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>Share</button>` : ''}
       </span>
     </div>
   </article>`;
@@ -336,7 +342,20 @@ function quoteText(h, book) {
   return parts.join('\n');
 }
 
+function shareHighlight(bookId, hlId) {
+  const book = state.byId.get(bookId);
+  const h = book?.highlights.find((x) => x.id === hlId);
+  if (h) openShare({ h, book, toast });
+}
+
 function bindHighlightActions(root) {
+  root.querySelectorAll('[data-share]').forEach((btn) =>
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const art = btn.closest('.hl');
+      shareHighlight(art.dataset.book, art.dataset.id);
+    })
+  );
   root.querySelectorAll('[data-copy]').forEach((btn) =>
     btn.addEventListener('click', (e) => {
       e.preventDefault();

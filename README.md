@@ -27,6 +27,7 @@ Everything runs on your computer. Nothing is uploaded, and there's no account.
 - **Library:** a cover grid of every book you've annotated. Books with no annotations are hidden. Sort by most recent, most highlighted, title or author.
 - **Random highlight:** the home page shows one of your highlights at random. Press ↻ to see another.
 - **Book pages:** quotes with their page, location and date, and your notes. Show them in book order or by date, filter within a book, copy one quote, or copy/export all of a book's highlights as Markdown (handy for Obsidian or Notion).
+- **Share as an image:** every highlight has a **Share** button that makes a quote card with the book's cover. Choose a format (Post 1:1, Story 9:16, Wide 16:9) and a style (Paper, Night, Cover, Terracotta). You can share, download or copy the image, or open X, Bluesky, Threads, LinkedIn or WhatsApp with the text already written and the image copied, ready to paste.
 - **Journal:** all highlights in date order, grouped by month, with a chart of how much you highlighted each month.
 - **Search:** press `/` to search highlights, notes, titles and authors. Accents don't matter: `eleve` finds `élevé`.
 - **Live sync:** open pages update a few seconds after Calibre imports new clippings.
@@ -136,6 +137,7 @@ lib/library.js       Builds the data model, matches Kindle books to Calibre
 lib/enrich.js        Book details from Apple Books / Open Library, with a cache
 lib/config.js        Settings: load/save, path checks, auto-detection
 public/              The website (plain HTML, CSS and JavaScript, no build step)
+public/share.js      Share cards: drawn in the browser, plus links to social networks
 config.json          Your settings (created by the setup screen, git-ignored)
 data/                Cached book details and covers from the web (git-ignored)
 ```
