@@ -289,16 +289,6 @@ export function renderCard(canvas, { h, book, format, style, includeNote, coverI
   const byline = [book.authors.join(', '), h.page ? `p. ${h.page}` : ''].filter(Boolean).join('  ·  ');
   ctx.fillText(byline, textX, ty);
 
-  // Signature
-  ctx.font = `${wide ? 18 : 22}px ${SANS}`;
-  ctx.fillStyle = S.soft;
-  ctx.globalAlpha = 0.8;
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'alphabetic';
-  const sigY = story ? H - 110 : wide ? pad - 20 + 18 : pad - 30 + 22;
-  ctx.fillText('❦  from my margins', w - pad, sigY);
-  ctx.textAlign = 'left';
-  ctx.globalAlpha = 1;
 }
 
 // ───────── Share text ─────────

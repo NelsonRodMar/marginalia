@@ -6,6 +6,27 @@ Marginalia reads your Calibre library and your Kindle's `My Clippings.txt` and s
 
 Everything runs on your computer. Nothing is uploaded, and there's no account.
 
+![The Marginalia library: a highlight shown at random, reading stats, and the cover grid of annotated books](docs/screenshots/library.jpg)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/book.jpg" alt="A book page in dark mode, with the cover, details, highlights and a note"></td>
+    <td width="50%"><img src="docs/screenshots/share.jpg" alt="Sharing a highlight as an image card made from the book's cover"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Book page</b>: every highlight with page, location, date and notes (dark mode)</sub></td>
+    <td align="center"><sub><b>Share as an image</b>: quote cards for Instagram, X, LinkedIn…</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/journal.jpg" alt="The reading journal: highlights by month with a chart of activity"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub><b>Journal</b>: every passage in date order, with a chart of highlights per month</sub></td>
+  </tr>
+</table>
+
+<sub>The screenshots use the built-in demo library of public-domain classics. See <a href="#try-it-with-demo-data">Try it with demo data</a>.</sub>
+
 ---
 
 ## Contents
@@ -13,6 +34,7 @@ Everything runs on your computer. Nothing is uploaded, and there's no account.
 - [Features](#features)
 - [Requirements](#requirements)
 - [Getting started](#getting-started)
+- [Try it with demo data](#try-it-with-demo-data)
 - [Settings](#settings)
 - [How your Kindle highlights get here](#how-your-kindle-highlights-get-here)
 - [How it works](#how-it-works)
@@ -63,6 +85,17 @@ On first launch you'll see a **welcome screen**:
 A green ✓ next to a field means the path is valid. The library check also confirms that `metadata.db` exists, and the clippings check tells you how many clippings and books it found.
 
 To stop the server, press `Ctrl+C` in the terminal.
+
+## Try it with demo data
+
+No Kindle or Calibre library yet? Create a demo library of public-domain classics (Thoreau, Hugo, Austen, Verne…), with highlights, notes and a highlight made in Calibre's viewer:
+
+```sh
+node scripts/demo-library.mjs /tmp/marginalia-demo
+CALIBRE_LIBRARY=/tmp/marginalia-demo CLIPPINGS_PATH="/tmp/marginalia-demo/My Clippings.txt" PORT=4330 npm start
+```
+
+Then open <http://localhost:4330>. The environment variables only apply to that run, so your own settings in `config.json` aren't changed.
 
 ## Settings
 
@@ -138,6 +171,8 @@ lib/enrich.js        Book details from Apple Books / Open Library, with a cache
 lib/config.js        Settings: load/save, path checks, auto-detection
 public/              The website (plain HTML, CSS and JavaScript, no build step)
 public/share.js      Share cards: drawn in the browser, plus links to social networks
+scripts/demo-library.mjs  Creates a demo library to try the app
+docs/screenshots/    Images used in this README (taken from the demo library)
 config.json          Your settings (created by the setup screen, git-ignored)
 data/                Cached book details and covers from the web (git-ignored)
 ```

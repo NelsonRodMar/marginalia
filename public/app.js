@@ -115,7 +115,9 @@ function coverHTML(book) {
   }
   const [c1, c2] = PALETTES[hash(book.title) % PALETTES.length];
   const len = book.title.length;
-  const fs = len < 14 ? 22 : len < 28 ? 18 : len < 50 ? 15 : 13;
+  // Size by overall length, but also by the longest word so a word never gets split.
+  const longest = Math.max(...book.title.split(/\s+/).map((w) => w.length));
+  const fs = Math.min(len < 14 ? 22 : len < 28 ? 18 : len < 50 ? 15 : 13, Math.floor(220 / Math.max(longest, 1)));
   return `<div class="cover"><div class="gen-cover" style="--c1:${c1};--c2:${c2};--fs:${fs}px">
       <div><div class="g-rule"></div></div>
       <div class="g-title">${esc(book.title)}</div>

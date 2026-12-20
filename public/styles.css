@@ -285,7 +285,7 @@ main {
 .gen-cover .g-title {
   font-family: var(--serif); font-weight: 600;
   font-size: var(--fs, 17px); line-height: 1.12; letter-spacing: -.01em;
-  text-wrap: balance; overflow-wrap: anywhere;
+  text-wrap: balance; overflow-wrap: break-word; hyphens: auto;
 }
 .gen-cover .g-author { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
 .gen-cover .g-orn { font-family: var(--serif); font-size: 18px; opacity: .55; }
