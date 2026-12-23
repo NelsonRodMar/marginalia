@@ -753,6 +753,15 @@ async function renderSettings() {
           </div>
         </div>
 
+        <div class="field">
+          <label for="deepl">DeepL API key <em>optional</em></label>
+          <p class="hint">Used to translate quotes in the share window. Without a key, Marginalia uses Chrome’s built-in translator, which runs on this computer. A DeepL key gives better translations; the free plan covers 500,000 characters a month (<a href="https://www.deepl.com/pro-api" target="_blank" rel="noopener">get one</a>). Only the quote and note you translate are sent to DeepL.</p>
+          <input id="deepl" name="deeplKey" type="password" spellcheck="false" autocomplete="off"
+            placeholder="${s.deepl?.configured ? `Saved (ends with ${esc(s.deepl.hint.slice(1))}) — paste a new key to replace it` : 'Paste your DeepL API key'}">
+          ${s.deepl?.configured ? `<label class="check-row"><input type="checkbox" name="removeDeeplKey"> Remove the saved key</label>` : ''}
+          <div class="status" id="deepl-status">${s.deepl?.configured ? `<span class="ok">✓</span> DeepL is used for translations${s.deepl.free ? ' (free plan)' : ''}.` : ''}</div>
+        </div>
+
         <div class="form-actions">
           <span class="form-error" id="form-error"></span>
           ${first ? '' : '<a class="btn" href="#/">Cancel</a>'}
@@ -814,11 +823,14 @@ async function renderSettings() {
       clippingsPath: fd.get('clippingsPath'),
       onlineMetadata: fd.get('onlineMetadata') === 'on',
       metadataCountry: fd.get('metadataCountry'),
+      deeplKey: fd.get('deeplKey') || '',
+      removeDeeplKey: fd.get('removeDeeplKey') === 'on',
     });
     btn.disabled = false;
     if (!ok) {
       libStatus.innerHTML = statusLine(data.library);
       clipStatus.innerHTML = statusLine(data.clippings);
+      if (data.deepl) document.getElementById('deepl-status').innerHTML = `<span class="bad">✕</span> ${esc(data.deepl)}`;
       err.textContent = 'Please fix the highlighted fields.';
       return;
     }
