@@ -116,7 +116,7 @@ Click the **gear icon** in the top bar to change these settings at any time. Cha
 | Calibre library folder | The library to read, i.e. the folder that contains `metadata.db`. |
 | Kindle clippings file | Path to `My Clippings.txt`. Leave it empty to auto-detect it. Auto-detect keeps working if Calibre renames the folder. |
 | Fetch book details from the web | Fetch the cover, description and genre for annotated books that aren't in Calibre. |
-| Store region | Which Apple Books store to search first. Match it to the language of your books. |
+| Store region | Which Apple Books store to search first (default: United States). Match it to the language of your books, e.g. France for French books. |
 | DeepL API key | Optional. Used to translate quotes in the share window, instead of Chrome's built-in translator. The free DeepL plan covers 500,000 characters a month. The key is saved in `config.json` and never sent to the page. |
 | Look up missing books / Re-fetch all | Retry books that weren't found, or refresh every book's details. |
 

@@ -671,8 +671,9 @@ function renderSearch(q) {
 
 // ───────── Settings / first-run setup ─────────
 const COUNTRIES = [
-  ['fr', 'France'], ['us', 'United States'], ['gb', 'United Kingdom'], ['ca', 'Canada'], ['be', 'Belgium'],
-  ['ch', 'Switzerland'], ['de', 'Germany'], ['es', 'Spain'], ['it', 'Italy'], ['pt', 'Portugal'], ['br', 'Brazil'],
+  ['us', 'United States'], ['gb', 'United Kingdom'], ['ca', 'Canada'], ['au', 'Australia'], ['fr', 'France'],
+  ['be', 'Belgium'], ['ch', 'Switzerland'], ['de', 'Germany'], ['es', 'Spain'], ['it', 'Italy'], ['pt', 'Portugal'],
+  ['br', 'Brazil'], ['nl', 'Netherlands'], ['jp', 'Japan'],
 ];
 
 async function api(url, body) {
