@@ -18,10 +18,12 @@ Everything runs on your computer. Nothing is uploaded, and there's no account.
     <td align="center"><sub><b>Share as an image</b>: quote cards for Instagram, X, LinkedIn…</sub></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/screenshots/trim.jpg" alt="Trimming a highlight: the passage is selected and only the chosen sentence will be kept"></td>
+    <td width="50%"><img src="docs/screenshots/trim.jpg" alt="Trimming a highlight: the passage is selected and only the chosen sentence will be kept"></td>
+    <td width="50%"><img src="docs/screenshots/translate.jpg" alt="A French highlight translated into English on a share card, with the book's published English title"></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><sub><b>Trim</b>: captured too much? Select the part to keep. Trimming only removes text, and the full passage can always be restored</sub></td>
+    <td align="center"><sub><b>Trim</b>: keep only the part of a highlight you meant. Trimming only removes text, and the original can always be restored</sub></td>
+    <td align="center"><sub><b>Translate</b>: share a French quote in English, with the book's published English title</sub></td>
   </tr>
   <tr>
     <td colspan="2"><img src="docs/screenshots/journal.jpg" alt="The reading journal: highlights by month with a chart of activity"></td>
