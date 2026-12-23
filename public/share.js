@@ -2,6 +2,10 @@
 // Formats for every network, several styles, and quick links to social networks.
 
 import { trimEditor } from './trim.js';
+import {
+  LANGUAGES, languageName, guessLanguage, detectLanguage, hasDeepL, hasBrowserTranslator,
+  translateTexts, publishedTitle, translationCaption,
+} from './translate.js';
 
 const SERIF = '"Iowan Old Style", "Charter", "Palatino Linotype", Palatino, Georgia, serif';
 const SANS = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif';
@@ -133,7 +137,7 @@ function grain(ctx, w, h, alpha) {
  * Draw the card on `canvas`.
  * opts: { h, book, format, style, includeNote, coverImg }
  */
-export function renderCard(canvas, { h, book, format, style, includeNote, coverImg }) {
+export function renderCard(canvas, { h, book, format, style, includeNote, coverImg, caption = '' }) {
   const F = FORMATS[format];
   const S = STYLES[style];
   const { w, h: H } = F;
@@ -278,7 +282,8 @@ export function renderCard(canvas, { h, book, format, style, includeNote, coverI
     tl[1] = `${last}…`;
   }
   const authorSize = wide ? 22 : story ? 32 : 26;
-  const blockH = tl.length * titleSize * 1.2 + 10 + authorSize * 1.3;
+  const captionSize = Math.round(authorSize * 0.78);
+  const blockH = tl.length * titleSize * 1.2 + 10 + authorSize * 1.3 + (caption ? captionSize * 1.6 : 0);
   let ty = footerY + Math.max(0, (Math.max(thumbH, blockH) - blockH) / 2);
   ctx.fillStyle = S.ink;
   for (const line of tl) {
@@ -291,6 +296,16 @@ export function renderCard(canvas, { h, book, format, style, includeNote, coverI
   const byline = [book.authors.join(', '), h.page ? `p. ${h.page}` : ''].filter(Boolean).join('  ·  ');
   ctx.fillText(byline, textX, ty);
 
+  // "Translated from …"
+  if (caption) {
+    ty += authorSize * 1.3 + captionSize * 0.3;
+    ctx.font = `italic ${captionSize}px ${SANS}`;
+    ctx.globalAlpha = 0.8;
+    let c = caption;
+    while (ctx.measureText(c).width > textW && c.length > 10) c = `${c.slice(0, -2)}…`;
+    ctx.fillText(c, textX, ty);
+    ctx.globalAlpha = 1;
+  }
 }
 
 // ───────── Share text ─────────
@@ -317,6 +332,9 @@ export async function openShare({ h, book, toast, onTrim = null }) {
     includeNote: !!h.note && prefs.includeNote !== false,
   };
   const coverImg = await loadImage(book.cover);
+  let tr = null; // active translation: { lang, from, quote, note, title, titleSource, provider, caption }
+  let source = guessLanguage(`${h.text} ${h.note || ''}`);
+  const deeplReady = hasDeepL();
   const returnFocus = document.activeElement;
 
   modal = document.createElement('div');
@@ -335,6 +353,31 @@ export async function openShare({ h, book, toast, onTrim = null }) {
           <button class="link-btn trim-open" data-act="trim">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>Trim the text</button>
         </div>` : ''}
+
+        <div class="share-group share-lang">
+          <div class="share-label">Language</div>
+          <select class="share-select" id="share-lang" aria-label="Language of the card">
+            <option value="">Original</option>
+            ${LANGUAGES.map((l) => `<option value="${l}">${languageName(l)}</option>`).join('')}
+          </select>
+          <div class="share-hint" id="tr-status" role="status"></div>
+          <div class="share-tr" hidden>
+            <label class="share-mini" for="tr-title">Title <span id="tr-title-src"></span></label>
+            <input id="tr-title" class="share-input" type="text" spellcheck="false">
+            <label class="share-mini" for="tr-quote">Quote</label>
+            <textarea id="tr-quote" class="share-input" rows="4"></textarea>
+            ${h.note ? `<label class="share-mini" for="tr-note">My note</label>
+            <textarea id="tr-note" class="share-input" rows="2"></textarea>` : ''}
+            <div class="share-tr-meta">
+              <span>From</span>
+              <select class="share-select small" id="tr-from" aria-label="Original language">
+                ${LANGUAGES.map((l) => `<option value="${l}">${languageName(l)}</option>`).join('')}
+              </select>
+              <span id="tr-provider"></span>
+            </div>
+            <label class="share-toggle"><input type="checkbox" class="switch" id="tr-caption" checked> Say it’s a translation on the card</label>
+          </div>
+        </div>
 
         <div class="share-group">
           <div class="share-label">Format</div>
@@ -376,9 +419,17 @@ export async function openShare({ h, book, toast, onTrim = null }) {
 
   const canvas = modal.querySelector('canvas');
   // The highlight as shown: an unsaved trim still applies to this share.
-  const current = () => (state.preview != null ? { ...h, text: state.preview } : h);
+  const base = () => (state.preview != null ? { ...h, text: state.preview } : h);
+  const current = () => (tr ? { ...h, text: tr.quote, note: tr.note || h.note } : base());
+  const shownBook = () => (tr ? { ...book, title: tr.title || book.title } : book);
   const draw = () => {
-    renderCard(canvas, { h: current(), book, coverImg, ...state });
+    renderCard(canvas, {
+      h: current(),
+      book: shownBook(),
+      coverImg,
+      ...state,
+      caption: tr && tr.caption ? translationCaption(tr.from, tr.lang) : '',
+    });
     canvas.parentElement.dataset.format = state.format;
     modal.querySelectorAll('[data-format]').forEach((b) => b.classList.toggle('on', b.dataset.format === state.format));
     modal.querySelectorAll('[data-style]').forEach((b) => b.classList.toggle('on', b.dataset.style === state.style));
@@ -417,7 +468,7 @@ export async function openShare({ h, book, toast, onTrim = null }) {
     if (t.dataset.act === 'copy') toast((await copyImage()) ? 'Image copied — paste it anywhere' : 'Could not copy the image');
     if (t.dataset.act === 'native') {
       const file = new File([await blob()], fileName(), { type: 'image/png' });
-      const data = { files: [file], text: shareText(current(), book, 500) };
+      const data = { files: [file], text: shareText(current(), shownBook(), 500) };
       try {
         if (navigator.canShare(data)) await navigator.share(data);
         else await navigator.share({ text: data.text });
@@ -428,12 +479,13 @@ export async function openShare({ h, book, toast, onTrim = null }) {
     if (t.dataset.net) {
       const net = NETWORKS.find((n) => n.id === t.dataset.net);
       // Open the window synchronously (popup blockers), then copy the image.
-      window.open(net.url(shareText(current(), book, net.max)), '_blank', 'noopener,noreferrer,width=720,height=760');
+      window.open(net.url(shareText(current(), shownBook(), net.max)), '_blank', 'noopener,noreferrer,width=720,height=760');
       const copied = await copyImage();
       toast(copied ? `Image copied — paste it into your ${net.label} post (⌘V)` : `Opening ${net.label}…`);
     }
   });
   function openTrim(btn) {
+    if (tr) setLanguage('');
     const group = btn.parentElement;
     btn.hidden = true;
     const close = () => {
@@ -463,6 +515,145 @@ export async function openShare({ h, book, toast, onTrim = null }) {
     group.appendChild(editor);
     editor.focusInput();
   }
+  // ───────── Translation ─────────
+  const $ = (sel) => modal.querySelector(sel);
+  const langSelect = $('#share-lang');
+  const fromSelect = $('#tr-from');
+  const trBox = $('.share-tr');
+  const status = (msg, bad = false) => {
+    $('#tr-status').textContent = msg;
+    $('#tr-status').classList.toggle('bad', bad);
+  };
+  const syncSourceUI = () => {
+    langSelect.options[0].textContent = `Original · ${languageName(source)}`;
+    fromSelect.value = source;
+  };
+  syncSourceUI();
+  detectLanguage(`${h.text} ${h.note || ''}`).then((l) => {
+    if (LANGUAGES.includes(l) && !tr) {
+      source = l;
+      syncSourceUI();
+    }
+  });
+
+  const hashStr = (t) => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7).toString(36);
+  const cacheKey = (lang) => `marginalia:tr:${book.id}:${h.id}:${source}>${lang}:${hashStr(base().text || '')}`;
+  const saveCache = () => tr && localStorage.setItem(cacheKey(tr.lang), JSON.stringify(tr));
+  const PROVIDERS = { deepl: 'Translated by DeepL', chrome: 'Translated on this computer by Chrome' };
+
+  const fillFields = () => {
+    $('#tr-title').value = tr.title;
+    $('#tr-quote').value = tr.quote;
+    if ($('#tr-note')) $('#tr-note').value = tr.note || '';
+    $('#tr-caption').checked = tr.caption;
+    trBox.hidden = false;
+    modal.querySelectorAll('.share-tr textarea').forEach(autosize);
+    $('#tr-title-src').textContent = {
+      wikidata: '· published title, from Wikidata',
+      translated: '· translated — no published title found',
+      edited: '· edited',
+    }[tr.titleSource] || '';
+    $('#tr-provider').textContent = PROVIDERS[tr.provider] || '';
+    trBox.hidden = false;
+  };
+
+  function autosize(ta) {
+    ta.style.height = 'auto';
+    ta.style.height = `${Math.min(ta.scrollHeight + 2, 320)}px`;
+  }
+  modal.querySelectorAll('.share-tr textarea').forEach((ta) => ta.addEventListener('input', () => autosize(ta)));
+
+  let run = 0;
+  async function setLanguage(lang) {
+    const token = ++run;
+    langSelect.value = lang;
+    if (!lang || lang === source) {
+      tr = null;
+      trBox.hidden = true;
+      status(lang === source ? 'That’s already the original language.' : '');
+      langSelect.value = '';
+      return draw();
+    }
+    const cached = JSON.parse(localStorage.getItem(cacheKey(lang)) || 'null');
+    if (cached) {
+      tr = cached;
+      fillFields();
+      status('Check the translation before sharing — you can edit it.');
+      return draw();
+    }
+    status(`Translating into ${languageName(lang)}…`);
+    langSelect.disabled = true;
+    try {
+      const deepl = await deeplReady;
+      const titleP = publishedTitle(book.id, lang);
+      const { texts, provider } = await translateTexts([base().text || '', h.note || '', book.title], {
+        source,
+        target: lang,
+        deepl,
+        onProgress: (p) => token === run && status(`Downloading the ${languageName(source)} → ${languageName(lang)} model… ${Math.round(p * 100)}%`),
+      });
+      const published = await titleP;
+      if (token !== run) return;
+      tr = {
+        lang,
+        from: source,
+        quote: texts[0],
+        note: texts[1],
+        title: published || texts[2],
+        titleSource: published ? 'wikidata' : 'translated',
+        provider,
+        caption: true,
+      };
+      saveCache();
+      fillFields();
+      status('Check the translation before sharing — you can edit it.');
+      draw();
+    } catch (err) {
+      if (token !== run) return;
+      tr = null;
+      trBox.hidden = true;
+      langSelect.value = '';
+      status(err.message || 'Translation failed', true);
+      draw();
+    } finally {
+      if (token === run) langSelect.disabled = false;
+    }
+  }
+
+  if (!hasBrowserTranslator()) {
+    deeplReady.then((ok) => {
+      if (!ok) status('To translate, open Marginalia in Chrome or add a DeepL key in Settings.');
+    });
+  }
+  langSelect.addEventListener('change', () => setLanguage(langSelect.value));
+  fromSelect.addEventListener('change', () => {
+    source = fromSelect.value;
+    syncSourceUI();
+    const lang = tr?.lang || langSelect.value;
+    tr = null;
+    setLanguage(lang);
+  });
+  const bindField = (sel, prop) =>
+    $(sel)?.addEventListener('input', (e) => {
+      if (!tr) return;
+      tr[prop] = e.target.value;
+      if (prop === 'title') tr.titleSource = 'edited';
+      saveCache();
+      draw();
+    });
+  bindField('#tr-title', 'title');
+  bindField('#tr-quote', 'quote');
+  bindField('#tr-note', 'note');
+  $('#tr-caption').addEventListener('change', (e) => {
+    if (!tr) return;
+    tr.caption = e.target.checked;
+    saveCache();
+    draw();
+  });
+  modal.querySelectorAll('.share-input, .share-select').forEach((el) =>
+    el.addEventListener('keydown', (e) => e.key !== 'Escape' && e.stopPropagation())
+  );
+
   modal.querySelector('#share-note')?.addEventListener('change', (e) => {
     state.includeNote = e.target.checked;
     draw();

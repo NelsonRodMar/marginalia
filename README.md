@@ -56,6 +56,7 @@ Everything runs on your computer. Nothing is uploaded, and there's no account.
 - **Random highlight:** the home page shows one of your highlights at random. Press ↻ to see another.
 - **Book pages:** quotes with their page, location and date, and your notes. Show them in book order or by date, filter within a book, copy one quote, or copy/export all of a book's highlights as Markdown (handy for Obsidian or Notion).
 - **Trim a highlight:** captured a bit more than you meant? Click **Trim** on a highlight, or **Trim the text** in the share window. Select the words you want to keep, press **Keep selection**, then save. A trim can only **remove** text, never add or change it; the server checks this too. The shorter version is used everywhere: on the page, in search, in Markdown exports and on share cards. It's marked *Trimmed*, and **Start over** brings back the full text. In the share window you can also trim just for one image without saving.
+- **Translate before sharing:** in the share window, choose a **Language**. The quote and your note are translated, and the card uses the book's **published title in that language**, found on Wikidata (e.g. *Vingt mille lieues sous les mers* → *Twenty Thousand Leagues Under the Sea*). If no published title is found, the title is translated too. You can edit everything before sharing, and a small *Translated from French* line can be added to the card. Translations use **Chrome's built-in translator**, on your computer, or **DeepL** if you add an API key in Settings.
 - **Share as an image:** every highlight has a **Share** button that makes a quote card with the book's cover. Choose a format (Post 1:1, Story 9:16, Wide 16:9) and a style (Paper, Night, Cover, Terracotta). You can share, download or copy the image, or open X, Bluesky, Threads, LinkedIn or WhatsApp with the text already written and the image copied, ready to paste.
 - **Journal:** all highlights in date order, grouped by month, with a chart of how much you highlighted each month.
 - **Search:** press `/` to search highlights, notes, titles and authors. Accents don't matter: `eleve` finds `élevé`.
@@ -114,6 +115,7 @@ Click the **gear icon** in the top bar to change these settings at any time. Cha
 | Kindle clippings file | Path to `My Clippings.txt`. Leave it empty to auto-detect it. Auto-detect keeps working if Calibre renames the folder. |
 | Fetch book details from the web | Fetch the cover, description and genre for annotated books that aren't in Calibre. |
 | Store region | Which Apple Books store to search first. Match it to the language of your books. |
+| DeepL API key | Optional. Used to translate quotes in the share window, instead of Chrome's built-in translator. The free DeepL plan covers 500,000 characters a month. The key is saved in `config.json` and never sent to the page. |
 | Look up missing books / Re-fetch all | Retry books that weren't found, or refresh every book's details. |
 
 Settings are saved in `config.json` in the project folder (see `config.example.json`). Environment variables override them:
@@ -156,6 +158,7 @@ The Kindle's `My Clippings.txt` file only ever grows: deleting a highlight on th
 ## Privacy
 
 - The server listens only on `127.0.0.1`, so other devices on your network can't reach it. It refuses requests addressed to any host other than `localhost`, and settings can only be changed with JSON requests, which websites you visit can't send to it.
+- **Translating** (only when you pick a language in the share window): Chrome's built-in translator runs on your computer, so nothing is sent. With a DeepL key, the quote, your note and the book title are sent to DeepL. To find the published title, the book's **title and author** are sent to Wikidata. Translations and titles are cached locally (`data/titles.json` and the browser).
 - The web lookup sends **only a book's title and author** to Apple's iTunes Search API and Open Library, and only for books that aren't in Calibre. Neither service needs an account or API key. To turn it off, uncheck *Fetch book details from the web* in Settings; deleting `data/` also removes everything that was cached.
 
 ## Troubleshooting
@@ -178,9 +181,11 @@ lib/library.js       Builds the data model, matches Kindle books to Calibre
 lib/enrich.js        Book details from Apple Books / Open Library, with a cache
 lib/config.js        Settings: load/save, path checks, auto-detection
 lib/edits.js         Your trimmed highlights (data/edits.json)
+lib/translate.js     Published titles from Wikidata, DeepL translation
 public/              The website (plain HTML, CSS and JavaScript, no build step)
 public/share.js      Share cards: drawn in the browser, plus links to social networks
 public/trim.js       The trim editor
+public/translate.js  Language detection and translation (Chrome on-device or DeepL)
 scripts/demo-library.mjs  Creates a demo library to try the app
 docs/screenshots/    Images used in this README (taken from the demo library)
 config.json          Your settings (created by the setup screen, git-ignored)
@@ -197,4 +202,6 @@ API endpoints (all on `localhost`):
 | POST | `/api/settings/validate` | Check paths without saving |
 | POST | `/api/metadata/refresh` | Look up book details (`{"force": true}` to re-fetch all) |
 | POST | `/api/highlights/edit` | Trim a highlight: `{"key", "text"}`, where `text` must be an unbroken piece of the original; `"text": null` restores it |
+| GET / POST | `/api/translate` | Whether a DeepL key is set / translate `{"texts", "target", "source"}` with DeepL |
+| POST | `/api/book-title` | The book's published title in a language: `{"bookId", "lang"}` (Wikidata) |
 | GET | `/cover/:calibreId`, `/cover/web/:id` | Cover images |

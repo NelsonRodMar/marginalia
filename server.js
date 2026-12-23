@@ -10,6 +10,7 @@ import { coverPath, loadBooks } from './lib/calibre.js';
 import { createConfigStore, validateLibrary, validateClippings, detect, normalizePath } from './lib/config.js';
 import { createEnricher } from './lib/enrich.js';
 import { createEdits } from './lib/edits.js';
+import { createTitleCache, deeplTranslate } from './lib/translate.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -26,6 +27,7 @@ let lastVersion = null;
 let pathCache = { version: null, map: new Map() };
 
 const edits = createEdits({ dataDir: DATA });
+const titles = createTitleCache({ dataDir: DATA });
 const enricher = createEnricher({ dataDir: DATA, onChange: () => checkForChanges('metadata') });
 
 function resolveClippings(cfg) {
@@ -150,6 +152,8 @@ function settingsPayload() {
       onlineMetadata: config.onlineMetadata !== false,
       metadataCountry: config.metadataCountry || 'fr',
     },
+    // The key itself is never sent back to the browser.
+    deepl: deeplInfo(),
     validation: {
       library: lib,
       clippings: validateClippings(config.clippingsPath, config.libraryPath),
@@ -158,6 +162,11 @@ function settingsPayload() {
     metadata: enricher.status(),
     configFile: configStore.file,
   };
+}
+
+function deeplInfo() {
+  const key = (config.deeplKey || '').trim();
+  return key ? { configured: true, hint: `…${key.slice(-6)}`, free: key.endsWith(':fx') } : { configured: false };
 }
 
 function calibreBookPath(id) {
@@ -212,14 +221,24 @@ async function handle(req, res) {
     const lib = validateLibrary(body.libraryPath);
     const clip = validateClippings(body.clippingsPath, body.libraryPath);
     if (!lib.ok || !clip.ok) return json(res, 400, { library: lib, clippings: clip });
+    if (body.deeplKey && !/^[A-Za-z0-9:_-]{20,100}$/.test(String(body.deeplKey).trim())) {
+      return json(res, 400, { library: lib, clippings: clip, deepl: 'That doesn’t look like a DeepL API key.' });
+    }
     const typedClippings = normalizePath(body.clippingsPath);
-    config = configStore.save({
+    configStore.save({
       libraryPath: lib.path,
       // Empty = let the app find the clippings file through Calibre (survives renamed folders).
       clippingsPath: typedClippings && !clip.auto ? clip.path : '',
       onlineMetadata: body.onlineMetadata !== false,
       metadataCountry: /^[a-z]{2}$/i.test(body.metadataCountry || '') ? body.metadataCountry.toLowerCase() : 'fr',
+      // Empty field = keep the saved key; removeDeeplKey clears it.
+      deeplKey: body.removeDeeplKey
+        ? ''
+        : typeof body.deeplKey === 'string' && /^[A-Za-z0-9:_-]{20,100}$/.test(body.deeplKey.trim())
+          ? body.deeplKey.trim()
+          : config.deeplKey || '',
     });
+    config = configStore.load(); // re-applies environment overrides (CALIBRE_LIBRARY, CLIPPINGS_PATH, PORT)
     startLibrary();
     broadcast('update', { reason: 'settings' });
     return json(res, 200, settingsPayload());
@@ -247,6 +266,34 @@ async function handle(req, res) {
     }
     checkForChanges('edit');
     return json(res, 200, { highlight: library.findHighlight(body.key)?.h || null });
+  }
+
+  if (p === '/api/translate' && req.method === 'GET') return json(res, 200, { deepl: deeplInfo().configured });
+
+  if (p === '/api/translate' && req.method === 'POST') {
+    if (!config.deeplKey) return json(res, 409, { error: 'No DeepL key', deepl: false });
+    const body = await readBody(req);
+    const texts = Array.isArray(body.texts) ? body.texts.filter((t) => typeof t === 'string') : [];
+    const target = String(body.target || '');
+    const source = /^[a-z]{2}$/.test(body.source || '') ? body.source : null;
+    if (!texts.length || texts.join('').length > 10000 || !/^[a-z]{2}$/.test(target)) {
+      return json(res, 400, { error: 'Bad request' });
+    }
+    try {
+      return json(res, 200, { provider: 'deepl', ...(await deeplTranslate(config.deeplKey, texts, target, source)) });
+    } catch (err) {
+      return json(res, 502, { error: err.message });
+    }
+  }
+
+  if (p === '/api/book-title' && req.method === 'POST') {
+    if (!library) return json(res, 409, { setup: true });
+    const body = await readBody(req);
+    const lang = String(body.lang || '');
+    const book = library.get().books.find((b) => b.id === body.bookId);
+    if (!book || !/^[a-z]{2}$/.test(lang)) return json(res, 400, { error: 'Bad request' });
+    const found = await titles.get(book, lang);
+    return json(res, 200, found ? { title: found.title, source: 'wikidata', wikidata: found.wikidata } : { title: null });
   }
 
   if (p === '/api/metadata/status') return json(res, 200, enricher.status());
