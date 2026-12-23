@@ -1,10 +1,12 @@
 # ❦ Marginalia
 
-**A local website for every passage you've highlighted on your Kindle and in Calibre.**
+**A local website for every passage you've highlighted on your Kindle and in Calibre, now also on iPhone & iPad.**
+
+> 📱 **New: Marginalia for iOS.** A new highlight every day in a Home Screen or Lock Screen widget. You can also browse your library on your iPhone and share quote cards, with translation. Your Calibre library stays on your Mac: only a read-only copy goes through your own iCloud Drive. [Set it up →](ios/README.md)
 
 Marginalia reads your Calibre library and your Kindle's `My Clippings.txt` and shows your annotations as a library of covers. Each book has its own page of quotes, and there's also a reading journal and full-text search. When you plug in your Kindle and sync it with Calibre, new highlights appear on their own, without reloading the page.
 
-Everything runs on your computer. Nothing is uploaded, and there's no account.
+Everything runs on your computer. Nothing is uploaded, and there's no account. The optional iPhone app only reads a copy that your Mac writes to your own iCloud Drive.
 
 ![The Marginalia library: a highlight shown at random, reading stats, and the cover grid of annotated books](docs/screenshots/library.jpg)
 
@@ -82,6 +84,7 @@ Everything runs on your computer. Nothing is uploaded, and there's no account.
 - **[Node.js](https://nodejs.org) 22.13 or newer.** Check with `node -v`.
 - **A [Calibre](https://calibre-ebook.com) library.**
 - Optionally, a **Kindle** whose clippings you import into Calibre.
+- For the **iPhone & iPad app** (optional): iOS 18+, a Mac with Xcode, iCloud Drive, and an Apple ID. A free Apple ID works; the app then has to be reinstalled from Xcode every 7 days. See [ios/README.md](ios/README.md).
 
 There is no `npm install` step. The project has no dependencies: it uses Node's built-in SQLite module to read Calibre's database.
 
