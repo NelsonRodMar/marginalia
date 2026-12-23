@@ -49,6 +49,7 @@ Everything runs on your computer. Nothing is uploaded, and there's no account.
 - **Library:** a cover grid of every book you've annotated. Books with no annotations are hidden. Sort by most recent, most highlighted, title or author.
 - **Random highlight:** the home page shows one of your highlights at random. Press ↻ to see another.
 - **Book pages:** quotes with their page, location and date, and your notes. Show them in book order or by date, filter within a book, copy one quote, or copy/export all of a book's highlights as Markdown (handy for Obsidian or Notion).
+- **Trim a highlight:** captured a bit more than you meant? Click **Trim** on a highlight, or **Trim the text** in the share window. Select the words you want to keep and press **Keep selection**, or delete the extra text, then save. The shorter version is used everywhere: on the page, in search, in Markdown exports and on share cards. It's marked *Trimmed*, and **Restore original** brings back the full text. In the share window you can also trim just for one image without saving.
 - **Share as an image:** every highlight has a **Share** button that makes a quote card with the book's cover. Choose a format (Post 1:1, Story 9:16, Wide 16:9) and a style (Paper, Night, Cover, Terracotta). You can share, download or copy the image, or open X, Bluesky, Threads, LinkedIn or WhatsApp with the text already written and the image copied, ready to paste.
 - **Journal:** all highlights in date order, grouped by month, with a chart of how much you highlighted each month.
 - **Search:** press `/` to search highlights, notes, titles and authors. Accents don't matter: `eleve` finds `élevé`.
@@ -144,6 +145,7 @@ The Kindle's `My Clippings.txt` file only ever grows: deleting a highlight on th
 - **Cleaning up:** Kindle saves a new clipping every time you extend a highlight. When two clippings overlap and one contains the other, only the longest one is kept. A note is attached to the highlight at the same location. Bookmarks are ignored.
 - **Online details:** a result from Apple Books or Open Library is used only if both the **title and author** match. A book with no reliable match keeps a generated cover. Results and covers are cached in `data/`, so each book is looked up once. Books that weren't found are retried after two weeks.
 - **Calibre is never modified.** The database is opened read-only.
+- **Trims are stored locally** in `data/edits.json`, never in your clippings file or in Calibre. Each one is linked to the book and the original text, so it survives re-syncs. If you later extend that highlight on your Kindle, the new, longer version shows up untrimmed.
 
 ## Privacy
 
@@ -169,12 +171,14 @@ lib/calibre.js       Read-only access to Calibre's metadata.db
 lib/library.js       Builds the data model, matches Kindle books to Calibre
 lib/enrich.js        Book details from Apple Books / Open Library, with a cache
 lib/config.js        Settings: load/save, path checks, auto-detection
+lib/edits.js         Your trimmed highlights (data/edits.json)
 public/              The website (plain HTML, CSS and JavaScript, no build step)
 public/share.js      Share cards: drawn in the browser, plus links to social networks
+public/trim.js       The trim editor
 scripts/demo-library.mjs  Creates a demo library to try the app
 docs/screenshots/    Images used in this README (taken from the demo library)
 config.json          Your settings (created by the setup screen, git-ignored)
-data/                Cached book details and covers from the web (git-ignored)
+data/                Cached book details, covers and your trims (git-ignored)
 ```
 
 API endpoints (all on `localhost`):
@@ -186,4 +190,5 @@ API endpoints (all on `localhost`):
 | GET / POST | `/api/settings` | Read / save settings |
 | POST | `/api/settings/validate` | Check paths without saving |
 | POST | `/api/metadata/refresh` | Look up book details (`{"force": true}` to re-fetch all) |
+| POST | `/api/highlights/edit` | Trim a highlight: `{"key", "text"}`; `"text": null` restores the original |
 | GET | `/cover/:calibreId`, `/cover/web/:id` | Cover images |

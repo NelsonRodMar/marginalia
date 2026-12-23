@@ -1,6 +1,7 @@
 // Marginalia — client
 
 import { openShare } from './share.js';
+import { trimEditor, saveTrim } from './trim.js';
 
 const app = document.getElementById('app');
 const searchInput = document.getElementById('search');
@@ -161,6 +162,12 @@ function connectLive() {
   es.onerror = () => setLive(false);
   es.addEventListener('update', async (e) => {
     const { reason } = JSON.parse(e.data || '{}');
+    if (reason === 'edit' && state.pendingEdit) {
+      // Our own trim: refresh the data quietly, without redrawing an open editor.
+      state.pendingEdit = false;
+      await load();
+      return;
+    }
     const before = state.data?.stats.highlights ?? 0;
     await load();
     // Don't redraw the settings form under the user's fingers.
@@ -171,6 +178,7 @@ function connectLive() {
     scrollTo(0, y);
     if (reason === 'metadata') toast('📖 Book details fetched from the web');
     else if (reason === 'settings') toast('Settings applied');
+    else if (reason === 'edit') toast('Highlight updated');
     else toast(diff > 0 ? `✨ ${plural(diff, 'new highlight')} synced from your Kindle` : 'Library updated');
   });
 }
@@ -315,6 +323,7 @@ function hlHTML(h, book, { terms = [], showBook = false } = {}) {
   if (h.locStart != null) meta.push(`Loc. ${h.locStart}${h.locEnd && h.locEnd !== h.locStart ? '–' + h.locEnd : ''}`);
   if (h.date) meta.push(`<time datetime="${h.date}" title="${fmtDate(h.date)} ${timeFmt.format(toDate(h.date))}">${fmtDate(h.date)}</time>`);
   if (h.source === 'calibre') meta.push('Calibre viewer');
+  if (h.original) meta.push(`<span class="hl-trimmed" title="You trimmed this highlight — use Trim to restore the original">Trimmed</span>`);
 
   const text = h.limitReached
     ? `<div class="hl-text limit">Kindle clipping limit reached — this passage wasn't exported.</div>`
@@ -332,6 +341,7 @@ function hlHTML(h, book, { terms = [], showBook = false } = {}) {
       ${meta.join('<span class="sep"></span>')}
       <span class="hl-actions">
         <button data-copy title="Copy quote"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copy</button>
+        ${h.key ? `<button data-trim-open title="Trim this highlight"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>Trim</button>` : ''}
         ${h.text ? `<button data-share title="Share as an image"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>Share</button>` : ''}
       </span>
     </div>
@@ -344,21 +354,90 @@ function quoteText(h, book) {
   return parts.join('\n');
 }
 
-function shareHighlight(bookId, hlId) {
+function findHighlight(bookId, hlId) {
   const book = state.byId.get(bookId);
-  const h = book?.highlights.find((x) => x.id === hlId);
-  if (h) openShare({ h, book, toast });
+  return { book, h: book?.highlights.find((x) => x.id === hlId) };
 }
 
-function bindHighlightActions(root) {
-  root.querySelectorAll('[data-share]').forEach((btn) =>
+/** Save a trim, update the local copy and every place it is shown (the live update follows). */
+async function applyTrim(h, book, text) {
+  state.pendingEdit = true; // the live 'edit' event can arrive before the response
+  let updated;
+  try {
+    updated = await saveTrim(h.key, text);
+  } catch (err) {
+    state.pendingEdit = false;
+    throw err;
+  }
+  if (updated) {
+    h.text = updated.text;
+    h.original = updated.original;
+  }
+  refreshHighlight(h, book);
+  toast(text == null ? 'Original highlight restored' : '✂︎ Highlight trimmed');
+  return h;
+}
+
+function refreshHighlight(h, book) {
+  document.querySelectorAll(`.hl[data-id="${h.id}"][data-book="${book.id}"]`).forEach((art) => {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = hlHTML(h, book, { showBook: !!art.querySelector('.hl-book') });
+    const fresh = tmp.firstElementChild;
+    art.replaceWith(fresh);
+    bindHighlightActions(fresh.parentElement, fresh);
+  });
+  const hero = document.querySelector(`[data-share-hero][data-book="${book.id}"][data-id="${h.id}"]`);
+  const quote = hero && document.querySelector('.hero-quote');
+  if (quote) quote.textContent = h.text;
+}
+
+function shareHighlight(bookId, hlId) {
+  const { book, h } = findHighlight(bookId, hlId);
+  if (h) openShare({ h, book, toast, onTrim: (text) => applyTrim(h, book, text) });
+}
+
+function openTrim(art) {
+  const { book, h } = findHighlight(art.dataset.book, art.dataset.id);
+  if (!h?.key || art.querySelector('.trim')) return;
+  const textEl = art.querySelector('.hl-text');
+  const editor = trimEditor({
+    text: h.text,
+    original: h.original,
+    onCancel: () => {
+      editor.remove();
+      textEl.hidden = false;
+      art.classList.remove('editing');
+    },
+    onSave: async (text) => {
+      try {
+        await applyTrim(h, book, text); // re-renders this article
+      } catch (err) {
+        toast(`Could not save: ${err.message}`);
+      }
+    },
+  });
+  textEl.hidden = true;
+  art.classList.add('editing');
+  textEl.after(editor);
+  editor.focusInput();
+}
+
+function bindHighlightActions(root, only = null) {
+  const $$ = (sel) => (only ? only.querySelectorAll(sel) : root.querySelectorAll(sel));
+  $$('[data-trim-open]').forEach((btn) =>
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      openTrim(btn.closest('.hl'));
+    })
+  );
+  $$('[data-share]').forEach((btn) =>
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       const art = btn.closest('.hl');
       shareHighlight(art.dataset.book, art.dataset.id);
     })
   );
-  root.querySelectorAll('[data-copy]').forEach((btn) =>
+  $$('[data-copy]').forEach((btn) =>
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       const art = btn.closest('.hl');

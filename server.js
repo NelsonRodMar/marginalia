@@ -9,6 +9,7 @@ import { createLibrary } from './lib/library.js';
 import { coverPath, loadBooks } from './lib/calibre.js';
 import { createConfigStore, validateLibrary, validateClippings, detect, normalizePath } from './lib/config.js';
 import { createEnricher } from './lib/enrich.js';
+import { createEdits } from './lib/edits.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -24,6 +25,7 @@ let watched = [];
 let lastVersion = null;
 let pathCache = { version: null, map: new Map() };
 
+const edits = createEdits({ dataDir: DATA });
 const enricher = createEnricher({ dataDir: DATA, onChange: () => checkForChanges('metadata') });
 
 function resolveClippings(cfg) {
@@ -46,7 +48,7 @@ function startLibrary() {
     return false;
   }
   const clippingsPath = resolveClippings(config);
-  library = createLibrary({ libraryPath: lib.path, clippingsPath, enricher });
+  library = createLibrary({ libraryPath: lib.path, clippingsPath, enricher, edits });
   const data = library.get();
   lastVersion = data.version;
 
@@ -229,6 +231,20 @@ async function handle(req, res) {
     if (body.clear) enricher.clear();
     enricher.ensure(library.kindleOnlyBooks(), { force: !!body.force });
     return json(res, 200, enricher.status());
+  }
+
+  if (p === '/api/highlights/edit' && req.method === 'POST') {
+    if (!library) return json(res, 409, { setup: true });
+    const body = await readBody(req);
+    if (typeof body.key !== 'string' || !/^[a-f0-9]{10}$/.test(body.key)) return json(res, 400, { error: 'Bad key' });
+    if (body.text != null && (typeof body.text !== 'string' || body.text.length > 20000)) {
+      return json(res, 400, { error: 'Bad text' });
+    }
+    const found = library.findHighlight(body.key);
+    if (!found) return json(res, 404, { error: 'Highlight not found' });
+    edits.set(body.key, body.text, found.h.original ?? found.h.text);
+    checkForChanges('edit');
+    return json(res, 200, { highlight: library.findHighlight(body.key)?.h || null });
   }
 
   if (p === '/api/metadata/status') return json(res, 200, enricher.status());
