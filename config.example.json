@@ -4,5 +4,7 @@
   "port": 4321,
   "onlineMetadata": true,
   "metadataCountry": "us",
-  "deeplKey": ""
+  "deeplKey": "",
+  "icloudExport": false,
+  "exportPath": ""
 }

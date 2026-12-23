@@ -1,0 +1,4 @@
+// Copy to Local.xcconfig (git-ignored) and fill in.
+MARGINALIA_BUNDLE_ID = com.yourname.marginalia
+// Xcode → Settings → Accounts → your Apple ID → Team ID (10 characters). Optional.
+MARGINALIA_TEAM =

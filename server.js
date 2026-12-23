@@ -11,6 +11,7 @@ import { createConfigStore, validateLibrary, validateClippings, detect, normaliz
 import { createEnricher } from './lib/enrich.js';
 import { createEdits } from './lib/edits.js';
 import { createTitleCache, deeplTranslate } from './lib/translate.js';
+import { exportSnapshot, validateExportDir, DEFAULT_EXPORT_DIR } from './lib/export.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -60,11 +61,36 @@ function startLibrary() {
     watched.push(f);
   }
   enricher.ensure(library.kindleOnlyBooks());
+  scheduleExport();
 
   console.log(`\n  Library:   ${lib.path}`);
   console.log(`  Clippings: ${clippingsPath || '(none)'}`);
   console.log(`  ${data.stats.highlights} highlights · ${data.stats.books} books · ${data.stats.inCalibre} in Calibre\n`);
   return true;
+}
+
+// ───────── iPhone / iPad snapshot (iCloud Drive) ─────────
+let lastExport = null;
+let exportTimer = null;
+function coverSource(book) {
+  if (book.calibreId && book.hasCover) {
+    const rel = calibreBookPath(book.calibreId);
+    return rel ? coverPath(config.libraryPath, { path: rel }) : null;
+  }
+  const web = /^\/cover\/web\/([a-f0-9]{12})$/.exec(book.cover || '');
+  return web ? enricher.coverFile(web[1]) : null;
+}
+function runExport() {
+  if (!library || !config.icloudExport) return null;
+  lastExport = exportSnapshot(library.get(), config.exportPath || DEFAULT_EXPORT_DIR, coverSource);
+  if (lastExport.ok) console.log(`Exported ${lastExport.highlights} highlights to ${lastExport.path}`);
+  else console.error(`Export failed: ${lastExport.error}`);
+  return lastExport;
+}
+function scheduleExport() {
+  if (!config.icloudExport) return;
+  clearTimeout(exportTimer);
+  exportTimer = setTimeout(runExport, 1500);
 }
 
 // ───────── Live updates (Server-Sent Events) ─────────
@@ -82,6 +108,7 @@ function checkForChanges(reason) {
       console.log(`Library updated (${reason}) — ${stats.highlights} highlights in ${stats.books} books`);
       // New Kindle-only books may have appeared after a sync.
       if (reason === 'sync') enricher.ensure(library.kindleOnlyBooks());
+      scheduleExport();
     }
     lastVersion = version;
   } catch (err) {
@@ -154,6 +181,13 @@ function settingsPayload() {
     },
     // The key itself is never sent back to the browser.
     deepl: deeplInfo(),
+    export: {
+      enabled: !!config.icloudExport,
+      path: config.exportPath || '',
+      defaultPath: DEFAULT_EXPORT_DIR,
+      validation: validateExportDir(config.exportPath),
+      last: lastExport,
+    },
     validation: {
       library: lib,
       clippings: validateClippings(config.clippingsPath, config.libraryPath),
@@ -237,6 +271,9 @@ async function handle(req, res) {
         : typeof body.deeplKey === 'string' && /^[A-Za-z0-9:_-]{20,100}$/.test(body.deeplKey.trim())
           ? body.deeplKey.trim()
           : config.deeplKey || '',
+      icloudExport: body.icloudExport === true,
+      // Empty = the default folder in iCloud Drive.
+      exportPath: normalizePath(body.exportPath) === DEFAULT_EXPORT_DIR ? '' : normalizePath(body.exportPath),
     });
     config = configStore.load(); // re-applies environment overrides (CALIBRE_LIBRARY, CLIPPINGS_PATH, PORT)
     startLibrary();
@@ -266,6 +303,12 @@ async function handle(req, res) {
     }
     checkForChanges('edit');
     return json(res, 200, { highlight: library.findHighlight(body.key)?.h || null });
+  }
+
+  if (p === '/api/export' && req.method === 'POST') {
+    if (!library) return json(res, 409, { setup: true });
+    if (!config.icloudExport) return json(res, 400, { error: 'iPhone sync is turned off' });
+    return json(res, 200, runExport());
   }
 
   if (p === '/api/translate' && req.method === 'GET') return json(res, 200, { deepl: deeplInfo().configured });

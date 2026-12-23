@@ -1,0 +1,10 @@
+// Shared settings for the Marginalia app and its widget.
+// Personal values (your bundle id and Apple team) go in Local.xcconfig, which git ignores:
+//   cp Config/Local.xcconfig.example Config/Local.xcconfig
+
+// A bundle id that's unique to you, e.g. com.yourname.marginalia
+MARGINALIA_BUNDLE_ID = app.marginalia.example
+// Your Team ID, or leave empty and pick your team in Xcode → Signing & Capabilities
+MARGINALIA_TEAM =
+
+#include? "Local.xcconfig"
