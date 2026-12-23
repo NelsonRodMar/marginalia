@@ -10,8 +10,8 @@ Everything runs on your computer. Nothing is uploaded, and there's no account.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/book.jpg" alt="A book page in dark mode, with the cover, details, highlights and a note"></td>
-    <td width="50%"><img src="docs/screenshots/share.jpg" alt="Sharing a highlight as an image card made from the book's cover"></td>
+    <td width="50%"><img src="docs/screenshots/book.jpg" alt="The page for Alice’s Adventures in Wonderland in dark mode, with the cover, details, highlights and a note"></td>
+    <td width="50%"><img src="docs/screenshots/share.jpg" alt="Sharing a Cheshire Cat quote from Alice’s Adventures in Wonderland as an image card, with a personal note"></td>
   </tr>
   <tr>
     <td align="center"><sub><b>Book page</b>: every highlight with page, location, date and notes (dark mode)</sub></td>
@@ -98,7 +98,7 @@ To stop the server, press `Ctrl+C` in the terminal.
 
 ## Try it with demo data
 
-No Kindle or Calibre library yet? Create a demo library of public-domain classics (Thoreau, Hugo, Austen, Verne…), with highlights, notes and a highlight made in Calibre's viewer:
+No Kindle or Calibre library yet? Create a demo library of public-domain classics (Carroll, Thoreau, Hugo, Austen, Verne…), with highlights, notes and a highlight made in Calibre's viewer:
 
 ```sh
 node scripts/demo-library.mjs /tmp/marginalia-demo
