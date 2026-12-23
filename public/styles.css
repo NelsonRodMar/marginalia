@@ -681,3 +681,4 @@ body.modal-open { overflow: hidden; }
 .trim-open[hidden] { display: none; }
 .share-trim .trim-spacer { flex-basis: 100%; height: 0; }
 .share-trim .trim-bar [data-trim="cancel"] { margin-left: auto; }
+.trim-input[readonly] { cursor: text; resize: none; }

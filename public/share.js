@@ -446,7 +446,7 @@ export async function openShare({ h, book, toast, onTrim = null }) {
       text: h.text,
       original: h.original,
       onInput: (v) => {
-        state.preview = v.trim() || h.text;
+        state.preview = v.trim() || null;
         draw();
       },
       onCancel: close,

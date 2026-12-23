@@ -323,7 +323,7 @@ function hlHTML(h, book, { terms = [], showBook = false } = {}) {
   if (h.locStart != null) meta.push(`Loc. ${h.locStart}${h.locEnd && h.locEnd !== h.locStart ? '–' + h.locEnd : ''}`);
   if (h.date) meta.push(`<time datetime="${h.date}" title="${fmtDate(h.date)} ${timeFmt.format(toDate(h.date))}">${fmtDate(h.date)}</time>`);
   if (h.source === 'calibre') meta.push('Calibre viewer');
-  if (h.original) meta.push(`<span class="hl-trimmed" title="You trimmed this highlight — use Trim to restore the original">Trimmed</span>`);
+  if (h.original) meta.push(`<span class="hl-trimmed" title="You shortened this highlight — open Trim and use Start over to get the full text back">Trimmed</span>`);
 
   const text = h.limitReached
     ? `<div class="hl-text limit">Kindle clipping limit reached — this passage wasn't exported.</div>`

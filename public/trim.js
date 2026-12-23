@@ -23,25 +23,34 @@ export function tidy(text) {
     .replace(/\s*[,;:—–-]$/, '');
 }
 
+const norm = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
+
+/** A trim may only remove text: the result must be an unbroken piece of the original. */
+export function isTrimOf(text, original) {
+  const t = norm(text);
+  return !!t && norm(original).includes(t);
+}
+
 /**
- * Build a trim editor.
+ * Build a trim editor. The text is read-only: you can only keep a part of it.
  * @param {object} o
  * @param {string} o.text      current text
- * @param {string} [o.original] original text when it was already trimmed
+ * @param {string} [o.original] full original text when it was already trimmed
  * @param {(text:string)=>void} [o.onInput] live preview
- * @param {(text:string|null)=>Promise<void>} o.onSave  null = restore original
+ * @param {(text:string|null)=>Promise<void>} o.onSave  null = back to the original
  * @param {()=>void} o.onCancel
  */
 export function trimEditor({ text, original, onInput, onSave, onCancel }) {
+  const full = original || text;
   const el = document.createElement('div');
   el.className = 'trim';
   el.innerHTML = `
-    <textarea class="trim-input" spellcheck="false" aria-label="Highlight text">${esc(text)}</textarea>
-    <div class="trim-hint">Select the words you want to keep, then <b>Keep selection</b> — or just delete the extra text.</div>
+    <textarea class="trim-input" readonly spellcheck="false" aria-label="Highlight text — select the part to keep">${esc(text)}</textarea>
+    <div class="trim-hint">Select the words you want to keep, then <b>Keep selection</b>. You can only shorten a highlight; <b>Start over</b> brings back the full text.</div>
     <div class="trim-bar">
       <button class="btn small" data-trim="keep" disabled>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>Keep selection</button>
-      ${original ? '<button class="btn small ghost" data-trim="restore">Restore original</button>' : ''}
+      <button class="btn small ghost" data-trim="reset">Start over</button>
       <span class="trim-spacer"></span>
       <button class="btn small ghost" data-trim="cancel">Cancel</button>
       <button class="btn small primary" data-trim="save">Save</button>
@@ -49,20 +58,28 @@ export function trimEditor({ text, original, onInput, onSave, onCancel }) {
 
   const ta = el.querySelector('textarea');
   const keep = el.querySelector('[data-trim="keep"]');
+  const reset = el.querySelector('[data-trim="reset"]');
   const fit = () => {
     ta.style.height = 'auto';
     ta.style.height = `${ta.scrollHeight + 2}px`;
   };
   const selection = () => ta.value.slice(ta.selectionStart, ta.selectionEnd).trim();
   const syncKeep = () => (keep.disabled = !selection() || selection() === ta.value.trim());
-
-  ta.addEventListener('input', () => {
+  const syncReset = () => (reset.hidden = norm(ta.value) === norm(full));
+  const setText = (v) => {
+    ta.value = v;
     fit();
     syncKeep();
-    onInput?.(ta.value);
-  });
+    syncReset();
+    onInput?.(v);
+    ta.focus();
+    ta.setSelectionRange(0, 0);
+  };
+  syncReset();
+
   ['select', 'keyup', 'mouseup'].forEach((ev) => ta.addEventListener(ev, syncKeep));
   document.addEventListener('selectionchange', syncKeep);
+  const detach = () => document.removeEventListener('selectionchange', syncKeep);
 
   let busy = false;
   const finish = async (value) => {
@@ -71,7 +88,7 @@ export function trimEditor({ text, original, onInput, onSave, onCancel }) {
     el.classList.add('busy');
     try {
       await onSave(value);
-      document.removeEventListener('selectionchange', syncKeep);
+      detach();
     } finally {
       busy = false;
       el.classList.remove('busy');
@@ -85,28 +102,28 @@ export function trimEditor({ text, original, onInput, onSave, onCancel }) {
     e.stopPropagation();
     const act = b.dataset.trim;
     if (act === 'keep') {
-      ta.value = tidy(selection());
-      fit();
-      syncKeep();
-      onInput?.(ta.value);
-      ta.focus();
-      ta.setSelectionRange(ta.value.length, ta.value.length);
+      const v = tidy(selection());
+      if (isTrimOf(v, full)) setText(v);
     }
-    if (act === 'restore') finish(null);
+    if (act === 'reset') setText(full);
     if (act === 'cancel') {
-      document.removeEventListener('selectionchange', syncKeep);
+      detach();
       onCancel();
     }
     if (act === 'save') {
       const v = tidy(ta.value);
-      if (!v) return ta.focus();
-      finish(v);
+      if (norm(v) === norm(text)) {
+        detach();
+        return onCancel(); // nothing changed
+      }
+      if (!isTrimOf(v, full)) return;
+      finish(norm(v) === norm(full) ? null : v);
     }
   });
   ta.addEventListener('keydown', (e) => {
     e.stopPropagation(); // keep the "/" search shortcut and Escape-to-close out of the way
     if (e.key === 'Escape') {
-      document.removeEventListener('selectionchange', syncKeep);
+      detach();
       onCancel();
     }
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) el.querySelector('[data-trim="save"]').click();
@@ -115,7 +132,7 @@ export function trimEditor({ text, original, onInput, onSave, onCancel }) {
   el.focusInput = () => {
     fit();
     ta.focus();
-    ta.setSelectionRange(ta.value.length, ta.value.length);
+    ta.setSelectionRange(0, 0);
   };
   requestAnimationFrame(fit);
   return el;

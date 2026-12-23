@@ -242,7 +242,9 @@ async function handle(req, res) {
     }
     const found = library.findHighlight(body.key);
     if (!found) return json(res, 404, { error: 'Highlight not found' });
-    edits.set(body.key, body.text, found.h.original ?? found.h.text);
+    if (!edits.set(body.key, body.text, found.h.original ?? found.h.text)) {
+      return json(res, 400, { error: 'A trim can only remove text from the highlight' });
+    }
     checkForChanges('edit');
     return json(res, 200, { highlight: library.findHighlight(body.key)?.h || null });
   }

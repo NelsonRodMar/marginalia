@@ -49,7 +49,7 @@ Everything runs on your computer. Nothing is uploaded, and there's no account.
 - **Library:** a cover grid of every book you've annotated. Books with no annotations are hidden. Sort by most recent, most highlighted, title or author.
 - **Random highlight:** the home page shows one of your highlights at random. Press ↻ to see another.
 - **Book pages:** quotes with their page, location and date, and your notes. Show them in book order or by date, filter within a book, copy one quote, or copy/export all of a book's highlights as Markdown (handy for Obsidian or Notion).
-- **Trim a highlight:** captured a bit more than you meant? Click **Trim** on a highlight, or **Trim the text** in the share window. Select the words you want to keep and press **Keep selection**, or delete the extra text, then save. The shorter version is used everywhere: on the page, in search, in Markdown exports and on share cards. It's marked *Trimmed*, and **Restore original** brings back the full text. In the share window you can also trim just for one image without saving.
+- **Trim a highlight:** captured a bit more than you meant? Click **Trim** on a highlight, or **Trim the text** in the share window. Select the words you want to keep, press **Keep selection**, then save. A trim can only **remove** text, never add or change it; the server checks this too. The shorter version is used everywhere: on the page, in search, in Markdown exports and on share cards. It's marked *Trimmed*, and **Start over** brings back the full text. In the share window you can also trim just for one image without saving.
 - **Share as an image:** every highlight has a **Share** button that makes a quote card with the book's cover. Choose a format (Post 1:1, Story 9:16, Wide 16:9) and a style (Paper, Night, Cover, Terracotta). You can share, download or copy the image, or open X, Bluesky, Threads, LinkedIn or WhatsApp with the text already written and the image copied, ready to paste.
 - **Journal:** all highlights in date order, grouped by month, with a chart of how much you highlighted each month.
 - **Search:** press `/` to search highlights, notes, titles and authors. Accents don't matter: `eleve` finds `élevé`.
@@ -190,5 +190,5 @@ API endpoints (all on `localhost`):
 | GET / POST | `/api/settings` | Read / save settings |
 | POST | `/api/settings/validate` | Check paths without saving |
 | POST | `/api/metadata/refresh` | Look up book details (`{"force": true}` to re-fetch all) |
-| POST | `/api/highlights/edit` | Trim a highlight: `{"key", "text"}`; `"text": null` restores the original |
+| POST | `/api/highlights/edit` | Trim a highlight: `{"key", "text"}`, where `text` must be an unbroken piece of the original; `"text": null` restores it |
 | GET | `/cover/:calibreId`, `/cover/web/:id` | Cover images |
