@@ -348,7 +348,7 @@ export async function openShare({ h, book, toast, onTrim = null }) {
       <div class="share-preview"><canvas></canvas></div>
       <div class="share-side">
         <div class="eyebrow">Share this highlight</div>
-        <h2 class="share-title">${esc(book.title)}</h2>
+        <h2 class="share-title" title="${esc(book.title)}">${esc(book.title)}</h2>
         ${onTrim && h.key ? `<div class="share-group share-trim">
           <button class="link-btn trim-open" data-act="trim">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>Trim the text</button>
