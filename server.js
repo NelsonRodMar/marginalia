@@ -42,7 +42,7 @@ function startLibrary() {
   lastVersion = null;
   pathCache = { version: null, map: new Map() };
 
-  enricher.configure({ enabled: config.onlineMetadata !== false, country: config.metadataCountry || 'fr' });
+  enricher.configure({ enabled: config.onlineMetadata !== false, country: config.metadataCountry || 'us' });
 
   const lib = validateLibrary(config.libraryPath);
   if (!lib.ok) {
@@ -150,7 +150,7 @@ function settingsPayload() {
       libraryPath: config.libraryPath || '',
       clippingsPath: config.clippingsPath || '',
       onlineMetadata: config.onlineMetadata !== false,
-      metadataCountry: config.metadataCountry || 'fr',
+      metadataCountry: config.metadataCountry || 'us',
     },
     // The key itself is never sent back to the browser.
     deepl: deeplInfo(),
@@ -230,7 +230,7 @@ async function handle(req, res) {
       // Empty = let the app find the clippings file through Calibre (survives renamed folders).
       clippingsPath: typedClippings && !clip.auto ? clip.path : '',
       onlineMetadata: body.onlineMetadata !== false,
-      metadataCountry: /^[a-z]{2}$/i.test(body.metadataCountry || '') ? body.metadataCountry.toLowerCase() : 'fr',
+      metadataCountry: /^[a-z]{2}$/i.test(body.metadataCountry || '') ? body.metadataCountry.toLowerCase() : 'us',
       // Empty field = keep the saved key; removeDeeplKey clears it.
       deeplKey: body.removeDeeplKey
         ? ''
