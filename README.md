@@ -33,6 +33,14 @@ Everything runs on your computer. Nothing is uploaded, and there's no account.
   </tr>
 </table>
 
+<p align="center">
+  <img src="docs/screenshots/ios-library.jpg" width="23%" alt="iPhone app: today's highlight and the library">
+  <img src="docs/screenshots/ios-book.jpg" width="23%" alt="iPhone app: a book page with highlights and a note">
+  <img src="docs/screenshots/ios-share.jpg" width="23%" alt="iPhone app: sharing a quote as an image card">
+  <img src="docs/screenshots/ios-widgets.jpg" width="23%" alt="The daily-highlight widget in small, Lock Screen, medium and large sizes">
+  <br><sub><b>iPhone & iPad</b>: library, book page, quote cards and the daily-highlight widget (<a href="ios/README.md">ios/</a>)</sub>
+</p>
+
 <sub>The screenshots use the built-in demo library of public-domain classics. See <a href="#try-it-with-demo-data">Try it with demo data</a>.</sub>
 
 ---

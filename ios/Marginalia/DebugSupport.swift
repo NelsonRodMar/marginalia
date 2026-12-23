@@ -10,8 +10,12 @@ import WidgetKit
 enum DebugSupport {
     static var importPath: String? { UserDefaults.standard.string(forKey: "MarginaliaImportPath") }
     static var showGallery: Bool { UserDefaults.standard.bool(forKey: "MarginaliaGallery") }
-    static var openBook: String? { UserDefaults.standard.string(forKey: "MarginaliaOpenBook") }
-    static var shareHighlight: String? { UserDefaults.standard.string(forKey: "MarginaliaShare") }
+    static var openBook: String? { nonEmpty("MarginaliaOpenBook") }
+    static var shareHighlight: String? { nonEmpty("MarginaliaShare") }
+    private static func nonEmpty(_ key: String) -> String? {
+        guard let v = UserDefaults.standard.string(forKey: key), !v.isEmpty else { return nil }
+        return v
+    }
 
     @MainActor
     static func importIfRequested(into store: LibraryStore) {

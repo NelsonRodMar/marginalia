@@ -9,6 +9,13 @@ Trimming is done on the Mac (the iPhone reads a copy); trimmed highlights come t
 
 It reads a **read-only snapshot** that Marginalia on your Mac writes to iCloud Drive. Your Calibre library stays on the Mac: Calibre warns against putting its library in a synced folder, so only the snapshot goes through iCloud.
 
+<p align="center">
+  <img src="../docs/screenshots/ios-library.jpg" width="23%" alt="Today's highlight and the library">
+  <img src="../docs/screenshots/ios-book.jpg" width="23%" alt="A book page">
+  <img src="../docs/screenshots/ios-share.jpg" width="23%" alt="Sharing a quote card">
+  <img src="../docs/screenshots/ios-widgets.jpg" width="23%" alt="Widget sizes">
+</p>
+
 ```
 Kindle ─▶ Calibre (Mac, local) ─▶ Marginalia website ─▶ iCloud Drive/Marginalia/ ─▶ iPhone app ─▶ widget
                                    (Settings → Sync)     library.json + covers/
