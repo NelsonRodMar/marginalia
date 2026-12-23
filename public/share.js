@@ -362,12 +362,12 @@ export async function openShare({ h, book, toast, onTrim = null }) {
           </select>
           <div class="share-hint" id="tr-status" role="status"></div>
           <div class="share-tr" hidden>
-            <label class="share-mini" for="tr-title">Title <span id="tr-title-src"></span></label>
-            <input id="tr-title" class="share-input" type="text" spellcheck="false">
-            <label class="share-mini" for="tr-quote">Quote</label>
-            <textarea id="tr-quote" class="share-input" rows="4"></textarea>
-            ${h.note ? `<label class="share-mini" for="tr-note">My note</label>
-            <textarea id="tr-note" class="share-input" rows="2"></textarea>` : ''}
+            <div class="share-mini">Title <span id="tr-title-src"></span></div>
+            <div id="tr-title" class="share-readonly"></div>
+            <div class="share-mini">Quote</div>
+            <div id="tr-quote" class="share-readonly serif"></div>
+            ${h.note ? `<div class="share-mini">My note</div>
+            <div id="tr-note" class="share-readonly serif"></div>` : ''}
             <div class="share-tr-meta">
               <span>From</span>
               <select class="share-select small" id="tr-from" aria-label="Original language">
@@ -537,31 +537,24 @@ export async function openShare({ h, book, toast, onTrim = null }) {
   });
 
   const hashStr = (t) => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7).toString(36);
-  const cacheKey = (lang) => `marginalia:tr:${book.id}:${h.id}:${source}>${lang}:${hashStr(base().text || '')}`;
+  const cacheKey = (lang) => `marginalia:tr2:${book.id}:${h.id}:${source}>${lang}:${hashStr(base().text || '')}`;
   const saveCache = () => tr && localStorage.setItem(cacheKey(tr.lang), JSON.stringify(tr));
   const PROVIDERS = { deepl: 'Translated by DeepL', chrome: 'Translated on this computer by Chrome' };
 
   const fillFields = () => {
-    $('#tr-title').value = tr.title;
-    $('#tr-quote').value = tr.quote;
-    if ($('#tr-note')) $('#tr-note').value = tr.note || '';
+    $('#tr-title').textContent = tr.title;
+    $('#tr-quote').textContent = tr.quote;
+    if ($('#tr-note')) $('#tr-note').textContent = tr.note || '';
     $('#tr-caption').checked = tr.caption;
     trBox.hidden = false;
-    modal.querySelectorAll('.share-tr textarea').forEach(autosize);
     $('#tr-title-src').textContent = {
       wikidata: '· published title, from Wikidata',
       translated: '· translated — no published title found',
-      edited: '· edited',
     }[tr.titleSource] || '';
     $('#tr-provider').textContent = PROVIDERS[tr.provider] || '';
     trBox.hidden = false;
   };
 
-  function autosize(ta) {
-    ta.style.height = 'auto';
-    ta.style.height = `${Math.min(ta.scrollHeight + 2, 320)}px`;
-  }
-  modal.querySelectorAll('.share-tr textarea').forEach((ta) => ta.addEventListener('input', () => autosize(ta)));
 
   let run = 0;
   async function setLanguage(lang) {
@@ -578,7 +571,7 @@ export async function openShare({ h, book, toast, onTrim = null }) {
     if (cached) {
       tr = cached;
       fillFields();
-      status('Check the translation before sharing — you can edit it.');
+      status('Machine translation — read-only, so the card stays faithful to the book.');
       return draw();
     }
     status(`Translating into ${languageName(lang)}…`);
@@ -606,7 +599,7 @@ export async function openShare({ h, book, toast, onTrim = null }) {
       };
       saveCache();
       fillFields();
-      status('Check the translation before sharing — you can edit it.');
+      status('Machine translation — read-only, so the card stays faithful to the book.');
       draw();
     } catch (err) {
       if (token !== run) return;
@@ -633,24 +626,13 @@ export async function openShare({ h, book, toast, onTrim = null }) {
     tr = null;
     setLanguage(lang);
   });
-  const bindField = (sel, prop) =>
-    $(sel)?.addEventListener('input', (e) => {
-      if (!tr) return;
-      tr[prop] = e.target.value;
-      if (prop === 'title') tr.titleSource = 'edited';
-      saveCache();
-      draw();
-    });
-  bindField('#tr-title', 'title');
-  bindField('#tr-quote', 'quote');
-  bindField('#tr-note', 'note');
   $('#tr-caption').addEventListener('change', (e) => {
     if (!tr) return;
     tr.caption = e.target.checked;
     saveCache();
     draw();
   });
-  modal.querySelectorAll('.share-input, .share-select').forEach((el) =>
+  modal.querySelectorAll('.share-select').forEach((el) =>
     el.addEventListener('keydown', (e) => e.key !== 'Escape' && e.stopPropagation())
   );
 
