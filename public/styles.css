@@ -713,3 +713,7 @@ body.modal-open { overflow: hidden; }
 .share-tr .share-toggle { font-size: 13px; }
 .check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); margin-top: 8px; cursor: pointer; }
 #tr-provider { flex-basis: 100%; }
+.export-details { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+.export-details[hidden] { display: none; }
+.sub-label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.status code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; }

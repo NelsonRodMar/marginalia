@@ -33,6 +33,14 @@ Everything runs on your computer. Nothing is uploaded, and there's no account.
   </tr>
 </table>
 
+<p align="center">
+  <img src="docs/screenshots/ios-library.jpg" width="23%" alt="iPhone app: today's highlight and the library">
+  <img src="docs/screenshots/ios-book.jpg" width="23%" alt="iPhone app: a book page with highlights and a note">
+  <img src="docs/screenshots/ios-share.jpg" width="23%" alt="iPhone app: sharing a quote as an image card">
+  <img src="docs/screenshots/ios-widgets.jpg" width="23%" alt="The daily-highlight widget in small, Lock Screen, medium and large sizes">
+  <br><sub><b>iPhone & iPad</b>: library, book page, quote cards and the daily-highlight widget (<a href="ios/README.md">ios/</a>)</sub>
+</p>
+
 <sub>The screenshots use the built-in demo library of public-domain classics. See <a href="#try-it-with-demo-data">Try it with demo data</a>.</sub>
 
 ---
@@ -67,6 +75,7 @@ Everything runs on your computer. Nothing is uploaded, and there's no account.
 - **Cleaned-up clippings:** when you extend a highlight, the Kindle saves it again as a new entry. Marginalia keeps only the final version and attaches each note to its highlight.
 - **Highlights from Calibre's viewer:** highlights you made in Calibre's own e-book viewer appear too.
 - **Light and dark themes**, and it works on mobile.
+- **iPhone & iPad app with a daily widget** *(first version)*: turn on **Sync to iPhone & iPad** in Settings. Marginalia then keeps a read-only copy of your highlights in iCloud Drive, and the iOS app in [`ios/`](ios/README.md) shows a new one every day on your Home Screen. You can also browse your books and share quote cards (with translation) from the iPhone. Calibre stays on your Mac.
 
 ## Requirements
 
@@ -117,6 +126,7 @@ Click the **gear icon** in the top bar to change these settings at any time. Cha
 | Kindle clippings file | Path to `My Clippings.txt`. Leave it empty to auto-detect it. Auto-detect keeps working if Calibre renames the folder. |
 | Fetch book details from the web | Fetch the cover, description and genre for annotated books that aren't in Calibre. |
 | Store region | Which Apple Books store to search first (default: United States). Match it to the language of your books, e.g. France for French books. |
+| Sync to iPhone & iPad (iCloud Drive) | Off by default. Writes a read-only snapshot (`library.json` and covers) to `iCloud Drive/Marginalia`, or to another folder you choose, for the [iPhone app](ios/README.md). It's updated after every sync or trim. **Export now** writes it right away. |
 | DeepL API key | Optional. Used to translate quotes in the share window, instead of Chrome's built-in translator. The free DeepL plan covers 500,000 characters a month. The key is saved in `config.json` and never sent to the page. |
 | Look up missing books / Re-fetch all | Retry books that weren't found, or refresh every book's details. |
 
@@ -160,6 +170,7 @@ The Kindle's `My Clippings.txt` file only ever grows: deleting a highlight on th
 ## Privacy
 
 - The server listens only on `127.0.0.1`, so other devices on your network can't reach it. It refuses requests addressed to any host other than `localhost`, and settings can only be changed with JSON requests, which websites you visit can't send to it.
+- **iPhone sync** (only if you turn it on): the snapshot, with your highlights, notes and covers, is written to your own iCloud Drive and synced by Apple to your devices. Your Calibre library itself never leaves the Mac.
 - **Translating** (only when you pick a language in the share window): Chrome's built-in translator runs on your computer, so nothing is sent. With a DeepL key, the quote, your note and the book title are sent to DeepL. To find the published title, the book's **title and author** are sent to Wikidata. Translations and titles are cached locally (`data/titles.json` and the browser).
 - The web lookup sends **only a book's title and author** to Apple's iTunes Search API and Open Library, and only for books that aren't in Calibre. Neither service needs an account or API key. To turn it off, uncheck *Fetch book details from the web* in Settings; deleting `data/` also removes everything that was cached.
 
@@ -184,10 +195,12 @@ lib/enrich.js        Book details from Apple Books / Open Library, with a cache
 lib/config.js        Settings: load/save, path checks, auto-detection
 lib/edits.js         Your trimmed highlights (data/edits.json)
 lib/translate.js     Published titles from Wikidata, DeepL translation
+lib/export.js        Snapshot for the iPhone app (iCloud Drive)
 public/              The website (plain HTML, CSS and JavaScript, no build step)
 public/share.js      Share cards: drawn in the browser, plus links to social networks
 public/trim.js       The trim editor
 public/translate.js  Language detection and translation (Chrome on-device or DeepL)
+ios/                 iPhone & iPad app and daily-highlight widget (SwiftUI, see ios/README.md)
 scripts/demo-library.mjs  Creates a demo library to try the app
 docs/screenshots/    Images used in this README (taken from the demo library)
 config.json          Your settings (created by the setup screen, git-ignored)
@@ -205,5 +218,6 @@ API endpoints (all on `localhost`):
 | POST | `/api/metadata/refresh` | Look up book details (`{"force": true}` to re-fetch all) |
 | POST | `/api/highlights/edit` | Trim a highlight: `{"key", "text"}`, where `text` must be an unbroken piece of the original; `"text": null` restores it |
 | GET / POST | `/api/translate` | Whether a DeepL key is set / translate `{"texts", "target", "source"}` with DeepL |
+| POST | `/api/export` | Write the iPhone snapshot now (when *Sync to iPhone & iPad* is on) |
 | POST | `/api/book-title` | The book's published title in a language: `{"bookId", "lang"}` (Wikidata) |
 | GET | `/cover/:calibreId`, `/cover/web/:id` | Cover images |

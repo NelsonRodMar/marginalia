@@ -690,6 +690,14 @@ function statusLine(v) {
   return `<span class="${cls}">${v.pending ? '…' : v.ok ? '✓' : '✕'}</span> ${esc(v.message)}`;
 }
 
+function exportStatusLine(e) {
+  if (!e) return '';
+  if (e.last && !e.last.ok) return `<span class="bad">✕</span> ${esc(e.last.error)}`;
+  if (e.last?.ok) return `<span class="ok">✓</span> ${plural(e.last.highlights, 'highlight')} from ${plural(e.last.books, 'book')} exported ${new Date(e.last.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} to <code>${esc(e.last.path.replace(/^.*com~apple~CloudDocs/, 'iCloud Drive'))}</code>`;
+  if (!e.validation.ok) return `<span class="bad">✕</span> ${esc(e.validation.message)}`;
+  return `<span class="wait">…</span> ${esc(e.validation.message)}`;
+}
+
 function metadataStatusText(m) {
   if (!m.enabled) return 'Online lookup is turned off.';
   if (m.running) return `Looking up books… ${m.done}/${m.total}`;
@@ -755,6 +763,22 @@ async function renderSettings() {
         </div>
 
         <div class="field">
+          <label class="switch-row">
+            <span>
+              <strong>Sync to iPhone &amp; iPad (iCloud Drive)</strong>
+              <span class="hint">Keeps a read-only copy of your highlights and covers in iCloud Drive for the Marginalia iPhone app and its daily-highlight widget. Your Calibre library stays on this Mac: only this copy is synced, through your own iCloud. It's updated after every Kindle sync or trim.</span>
+            </span>
+            <input type="checkbox" class="switch" name="icloudExport" id="icloud-export" ${s.export?.enabled ? 'checked' : ''}>
+          </label>
+          <div class="export-details" ${s.export?.enabled ? '' : 'hidden'}>
+            <label for="export-path" class="sub-label">Folder</label>
+            <input id="export-path" name="exportPath" type="text" spellcheck="false" placeholder="${esc(s.export?.defaultPath || '')}" value="${esc(s.export?.path || '')}">
+            <div class="status" id="export-status">${exportStatusLine(s.export)}</div>
+            ${s.export?.enabled ? '<div class="actions"><button class="btn" type="button" id="export-now">Export now</button></div>' : ''}
+          </div>
+        </div>
+
+        <div class="field">
           <label for="deepl">DeepL API key <em>optional</em></label>
           <p class="hint">Used to translate quotes in the share window. Without a key, Marginalia uses Chrome’s built-in translator, which runs on this computer. A DeepL key gives better translations; the free plan covers 500,000 characters a month (<a href="https://www.deepl.com/pro-api" target="_blank" rel="noopener">get one</a>). Only the quote and note you translate are sent to DeepL.</p>
           <input id="deepl" name="deeplKey" type="password" spellcheck="false" autocomplete="off"
@@ -788,6 +812,16 @@ async function renderSettings() {
     </div>`;
 
   const form = document.getElementById('settings-form');
+  document.getElementById('icloud-export')?.addEventListener('change', (e) => {
+    form.querySelector('.export-details').hidden = !e.target.checked;
+  });
+  document.getElementById('export-now')?.addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    const { data } = await api('/api/export', {});
+    e.target.disabled = false;
+    document.getElementById('export-status').innerHTML = exportStatusLine({ last: data, validation: { ok: true } });
+    toast(data?.ok ? 'Snapshot exported' : 'Export failed');
+  });
   const lib = document.getElementById('lib');
   const clip = document.getElementById('clip');
   const libStatus = document.getElementById('lib-status');
@@ -825,6 +859,8 @@ async function renderSettings() {
       onlineMetadata: fd.get('onlineMetadata') === 'on',
       metadataCountry: fd.get('metadataCountry'),
       deeplKey: fd.get('deeplKey') || '',
+      icloudExport: fd.get('icloudExport') === 'on',
+      exportPath: fd.get('exportPath') || '',
       removeDeeplKey: fd.get('removeDeeplKey') === 'on',
     });
     btn.disabled = false;

@@ -1,0 +1,68 @@
+// Debug-only helpers for the Simulator (not compiled into release builds):
+//   -MarginaliaImportPath <folder>   import a snapshot from a folder on the Mac (the Simulator has no iCloud Drive)
+//   -MarginaliaGallery               show every widget size, drawn by the real widget views
+//   -MarginaliaOpenBook <id>         open a book;  -MarginaliaShare <highlight id>  then open its share window
+
+#if DEBUG
+import SwiftUI
+import WidgetKit
+
+enum DebugSupport {
+    static var importPath: String? { UserDefaults.standard.string(forKey: "MarginaliaImportPath") }
+    static var showGallery: Bool { UserDefaults.standard.bool(forKey: "MarginaliaGallery") }
+    static var openBook: String? { nonEmpty("MarginaliaOpenBook") }
+    static var shareHighlight: String? { nonEmpty("MarginaliaShare") }
+    private static func nonEmpty(_ key: String) -> String? {
+        guard let v = UserDefaults.standard.string(forKey: key), !v.isEmpty else { return nil }
+        return v
+    }
+
+    @MainActor
+    static func importIfRequested(into store: LibraryStore) {
+        guard let path = importPath else { return }
+        do {
+            store.snapshot = try Importer.importSnapshot(from: URL(fileURLWithPath: path))
+            store.error = nil
+            WidgetCenter.shared.reloadAllTimelines()
+        } catch {
+            store.error = "Debug import failed: \(error.localizedDescription)"
+        }
+    }
+}
+
+struct WidgetGalleryView: View {
+    @EnvironmentObject private var store: LibraryStore
+
+    private var entry: DailyEntry {
+        let snapshot = store.snapshot ?? .sample
+        let pick = DailyPick.pick(snapshot)
+        return DailyEntry(date: .now, pick: pick, cover: pick.flatMap { CoverLoader.image(for: $0.book, maxPixel: 240) })
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 22) {
+                HStack(spacing: 22) {
+                    tile(.systemSmall, width: 170, height: 170)
+                    tile(.accessoryRectangular, width: 160, height: 72, lock: true)
+                }
+                tile(.systemMedium, width: 364, height: 170)
+                tile(.systemLarge, width: 364, height: 382)
+            }
+            .padding(.vertical, 30)
+            .frame(maxWidth: .infinity)
+        }
+        .background(LinearGradient(colors: [Color(light: 0x5B7FA6, dark: 0x22344A), Color(light: 0xC98E6B, dark: 0x4A2E22)], startPoint: .top, endPoint: .bottom))
+    }
+
+    private func tile(_ family: WidgetFamily, width: CGFloat, height: CGFloat, lock: Bool = false) -> some View {
+        DailyWidgetView(entry: entry, familyOverride: family)
+            .padding(lock ? 8 : 16)
+            .frame(width: width, height: height)
+            .foregroundStyle(lock ? Color.white : Color.ink)
+            .background(lock ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(Color.paper))
+            .clipShape(RoundedRectangle(cornerRadius: lock ? 14 : 22, style: .continuous))
+            .shadow(color: .black.opacity(0.2), radius: 10, y: 4)
+    }
+}
+#endif
