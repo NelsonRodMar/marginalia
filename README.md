@@ -18,6 +18,12 @@ Everything runs on your computer. Nothing is uploaded, and there's no account.
     <td align="center"><sub><b>Share as an image</b>: quote cards for Instagram, X, LinkedIn…</sub></td>
   </tr>
   <tr>
+    <td colspan="2"><img src="docs/screenshots/trim.jpg" alt="Trimming a highlight: the passage is selected and only the chosen sentence will be kept"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub><b>Trim</b>: captured too much? Select the part to keep. Trimming only removes text, and the full passage can always be restored</sub></td>
+  </tr>
+  <tr>
     <td colspan="2"><img src="docs/screenshots/journal.jpg" alt="The reading journal: highlights by month with a chart of activity"></td>
   </tr>
   <tr>
