@@ -82,6 +82,14 @@ const BOOKS = [
       [ 6, 82, '2023-10-15T08:30', 'All warfare is based on deception.' ],
       [ 11, 160, '2023-10-15T08:44', 'Supreme excellence consists in breaking the enemy’s resistance without fighting.' ],
     ] },
+  { title: 'Alice’s Adventures in Wonderland', author: ['Carroll, Lewis', 'Lewis Carroll'], lang: 'en', inCalibre: false,
+    clips: [
+      [ 63, 870, '2026-12-21T21:15', '“Would you tell me, please, which way I ought to go from here?” “That depends a good deal on where you want to get to,” said the Cat.', 'Still the best answer to any career advice.' ],
+      [ 64, 884, '2026-12-21T21:18', '“Oh, you can’t help that,” said the Cat: “we’re all mad here. I’m mad. You’re mad.”' ],
+      [ 18, 241, '2026-12-20T22:40', 'Who in the world am I? Ah, that’s the great puzzle!' ],
+      [ 112, 1585, '2026-12-22T22:05', 'It’s no use going back to yesterday, because I was a different person then.' ],
+      [ 131, 1860, '2026-12-22T22:31', '“Begin at the beginning,” the King said, very gravely, “and go on till you come to the end: then stop.”' ],
+    ] },
   { title: 'Through the Looking-Glass', author: ['Carroll, Lewis', 'Lewis Carroll'], lang: 'en', inCalibre: false,
     clips: [
       [ 77, 1130, '2023-02-19T22:10', 'Why, sometimes I’ve believed as many as six impossible things before breakfast.' ],

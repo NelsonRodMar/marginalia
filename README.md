@@ -10,18 +10,20 @@ Everything runs on your computer. Nothing is uploaded, and there's no account.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/book.jpg" alt="A book page in dark mode, with the cover, details, highlights and a note"></td>
-    <td width="50%"><img src="docs/screenshots/share.jpg" alt="Sharing a highlight as an image card made from the book's cover"></td>
+    <td width="50%"><img src="docs/screenshots/book.jpg" alt="The page for Alice’s Adventures in Wonderland in dark mode, with the cover, details, highlights and a note"></td>
+    <td width="50%"><img src="docs/screenshots/share.jpg" alt="Sharing a Cheshire Cat quote from Alice’s Adventures in Wonderland as an image card, with a personal note"></td>
   </tr>
   <tr>
     <td align="center"><sub><b>Book page</b>: every highlight with page, location, date and notes (dark mode)</sub></td>
     <td align="center"><sub><b>Share as an image</b>: quote cards for Instagram, X, LinkedIn…</sub></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/screenshots/trim.jpg" alt="Trimming a highlight: the passage is selected and only the chosen sentence will be kept"></td>
+    <td width="50%"><img src="docs/screenshots/trim.jpg" alt="Trimming a highlight: the passage is selected and only the chosen sentence will be kept"></td>
+    <td width="50%"><img src="docs/screenshots/translate.jpg" alt="A French highlight translated into English on a share card, with the book's published English title"></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><sub><b>Trim</b>: captured too much? Select the part to keep. Trimming only removes text, and the full passage can always be restored</sub></td>
+    <td align="center"><sub><b>Trim</b>: keep only the part of a highlight you meant. Trimming only removes text, and the original can always be restored</sub></td>
+    <td align="center"><sub><b>Translate</b>: share a French quote in English, with the book's published English title</sub></td>
   </tr>
   <tr>
     <td colspan="2"><img src="docs/screenshots/journal.jpg" alt="The reading journal: highlights by month with a chart of activity"></td>
@@ -96,7 +98,7 @@ To stop the server, press `Ctrl+C` in the terminal.
 
 ## Try it with demo data
 
-No Kindle or Calibre library yet? Create a demo library of public-domain classics (Thoreau, Hugo, Austen, Verne…), with highlights, notes and a highlight made in Calibre's viewer:
+No Kindle or Calibre library yet? Create a demo library of public-domain classics (Carroll, Thoreau, Hugo, Austen, Verne…), with highlights, notes and a highlight made in Calibre's viewer:
 
 ```sh
 node scripts/demo-library.mjs /tmp/marginalia-demo
