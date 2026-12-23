@@ -1,6 +1,7 @@
 // Debug-only helpers for the Simulator (not compiled into release builds):
 //   -MarginaliaImportPath <folder>   import a snapshot from a folder on the Mac (the Simulator has no iCloud Drive)
 //   -MarginaliaGallery               show every widget size, drawn by the real widget views
+//   -MarginaliaOpenBook <id>         open a book;  -MarginaliaShare <highlight id>  then open its share window
 
 #if DEBUG
 import SwiftUI
@@ -9,6 +10,8 @@ import WidgetKit
 enum DebugSupport {
     static var importPath: String? { UserDefaults.standard.string(forKey: "MarginaliaImportPath") }
     static var showGallery: Bool { UserDefaults.standard.bool(forKey: "MarginaliaGallery") }
+    static var openBook: String? { UserDefaults.standard.string(forKey: "MarginaliaOpenBook") }
+    static var shareHighlight: String? { UserDefaults.standard.string(forKey: "MarginaliaShare") }
 
     @MainActor
     static func importIfRequested(into store: LibraryStore) {

@@ -23,6 +23,9 @@ struct RootView: View {
                 }
             }
         }
+        #if DEBUG
+        .task { if let id = DebugSupport.openBook { path = [id] } }
+        #endif
         // Widget taps: marginalia://book/<bookId>?h=<highlightId>
         .onOpenURL { url in
             guard url.scheme == "marginalia", url.host() == "book" else { return }
@@ -93,6 +96,7 @@ struct LibraryView: View {
     let snapshot: Snapshot
     @State private var showSettings = false
     @State private var query = ""
+    @State private var sharing: Pick?
 
     private var books: [Book] {
         guard !query.isEmpty else { return snapshot.books }
@@ -108,8 +112,14 @@ struct LibraryView: View {
                 Section {
                     NavigationLink(value: today.book.id) { TodayCard(pick: today) }
                         .listRowBackground(Color.paperRaised)
+                        .contextMenu { Button { sharing = today } label: { Label("Share as image…", systemImage: "photo") } }
                 } header: {
-                    Text("Today’s highlight")
+                    HStack {
+                        Text("Today’s highlight")
+                        Spacer()
+                        Button { sharing = today } label: { Image(systemName: "square.and.arrow.up") }
+                            .font(.subheadline).textCase(nil)
+                    }
                 }
             }
             Section {
@@ -131,6 +141,7 @@ struct LibraryView: View {
             }
         }
         .sheet(isPresented: $showSettings) { SettingsView() }
+        .sheet(item: $sharing) { pick in ShareSheet(pick: pick) }
         .overlay(alignment: .bottom) {
             if let error = store.error {
                 Text(error).font(.footnote).padding(10)
@@ -177,72 +188,151 @@ struct BookRow: View {
 }
 
 // ───────── Book ─────────
+extension Pick: Identifiable { var id: String { highlight.id } }
+
+enum BookOrder: String, CaseIterable, Identifiable {
+    case book = "Book order", recent = "Recent", notes = "With notes"
+    var id: String { rawValue }
+}
+
 struct BookView: View {
     let book: Book
     var focus: String?
+    @State private var order: BookOrder = .book
+    @State private var query = ""
+    @State private var sharing: Pick?
+
+    private var noteCount: Int { book.highlights.filter { !($0.note ?? "").isEmpty }.count }
+
+    private var shown: [Highlight] {
+        var list = book.highlights
+        switch order {
+        case .book: list.sort { ($0.location ?? .max, $0.date ?? "") < ($1.location ?? .max, $1.date ?? "") }
+        case .recent: list.sort { ($0.date ?? "") > ($1.date ?? "") }
+        case .notes: list = list.filter { !($0.note ?? "").isEmpty }
+        }
+        guard !query.isEmpty else { return list }
+        return list.filter { $0.text.localizedStandardContains(query) || ($0.note ?? "").localizedStandardContains(query) }
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
-            List {
-                Section {
-                    HStack(alignment: .top, spacing: 16) {
-                        CoverView(book: book, image: CoverLoader.image(for: book, maxPixel: 400)).frame(width: 96)
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(book.title).font(.bookTitle(22)).foregroundStyle(Color.ink)
-                            Text(book.authorLine).foregroundStyle(Color.inkSoft)
-                            if let year = book.year { Text(String(year)).font(.footnote).foregroundStyle(Color.inkSoft) }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    header.padding(.bottom, 18)
+                    Picker("Order", selection: $order) {
+                        ForEach(BookOrder.allCases) { Text($0 == .notes ? "Notes (\(noteCount))" : $0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.bottom, 6)
+
+                    if shown.isEmpty {
+                        Text(query.isEmpty ? "No highlights with a note." : "Nothing matches “\(query)”.")
+                            .foregroundStyle(Color.inkSoft).padding(.vertical, 40).frame(maxWidth: .infinity)
+                    }
+                    ForEach(shown) { h in
+                        HighlightRow(highlight: h, book: book, isFocused: h.id == focus) {
+                            sharing = Pick(book: book, highlight: h)
                         }
-                    }
-                    .listRowBackground(Color.clear)
-                }
-                Section("\(book.highlights.count) highlights") {
-                    ForEach(book.highlights) { h in
-                        HighlightRow(highlight: h, book: book).id(h.id)
-                            .listRowBackground(h.id == focus ? Color.noteFill : Color.paperRaised)
+                        .id(h.id)
+                        if h.id != shown.last?.id { Divider().overlay(Color.inkSoft.opacity(0.15)) }
                     }
                 }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 30)
             }
-            .scrollContentBackground(.hidden)
             .background(Color.paper)
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear { if let focus { proxy.scrollTo(focus, anchor: .center) } }
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search this book")
+            .onAppear {
+                #if DEBUG
+                if let id = DebugSupport.shareHighlight, let h = book.highlights.first(where: { $0.id == id }) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { sharing = Pick(book: book, highlight: h) }
+                }
+                #endif
+                if let focus { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { withAnimation { proxy.scrollTo(focus, anchor: .center) } } }
+            }
+            .sheet(item: $sharing) { pick in ShareSheet(pick: pick) }
         }
+    }
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: 16) {
+            CoverView(book: book, image: CoverLoader.image(for: book, maxPixel: 400)).frame(width: 86)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(book.title).font(.bookTitle(22)).foregroundStyle(Color.ink)
+                Text(book.authorLine).foregroundStyle(Color.inkSoft)
+                Text([book.year.map(String.init),
+                      book.highlights.count == 1 ? "1 highlight" : "\(book.highlights.count) highlights",
+                      noteCount == 0 ? nil : noteCount == 1 ? "1 note" : "\(noteCount) notes"]
+                        .compactMap { $0 }.joined(separator: " · "))
+                    .font(.footnote).foregroundStyle(Color.inkSoft)
+            }
+        }
+        .padding(.top, 8)
     }
 }
 
 struct HighlightRow: View {
     let highlight: Highlight
     let book: Book
+    var isFocused = false
+    var onShare: () -> Void = {}
+    @State private var expanded = false
 
-    private var shareText: String {
+    private var isLong: Bool { highlight.text.count > 320 }
+
+    private var quoteText: String {
         "“\(highlight.text)”\n— \(book.authorLine), \(book.title)"
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(highlight.text).font(.quote(18)).foregroundStyle(Color.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
-            if let note = highlight.note {
-                Label(note, systemImage: "pencil")
-                    .font(.subheadline).foregroundStyle(Color.ink)
-                    .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.noteFill, in: RoundedRectangle(cornerRadius: 10))
-            }
-            HStack {
-                Text(highlight.metaLine).font(.caption).foregroundStyle(Color.inkSoft)
-                if highlight.trimmed == true {
-                    Text("Trimmed").font(.caption.weight(.medium)).foregroundStyle(Color.accent)
+        HStack(alignment: .top, spacing: 14) {
+            RoundedRectangle(cornerRadius: 1).fill(Color.accent.opacity(isFocused ? 0.9 : 0.45)).frame(width: 2.5)
+            VStack(alignment: .leading, spacing: 10) {
+                Text(highlight.text)
+                    .font(.quote(18)).foregroundStyle(Color.ink)
+                    .lineSpacing(3)
+                    .lineLimit(isLong && !expanded ? 7 : nil)
+                    .fixedSize(horizontal: false, vertical: true)
+                if isLong {
+                    Button(expanded ? "Less" : "More") { withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() } }
+                        .font(.footnote.weight(.medium)).foregroundStyle(Color.accent)
                 }
-                Spacer()
-                ShareLink(item: shareText) { Image(systemName: "square.and.arrow.up") }
-                    .font(.caption).buttonStyle(.borderless)
+                if let note = highlight.note, !note.isEmpty {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Image(systemName: "pencil").font(.caption).foregroundStyle(Color.accent)
+                        Text(note).font(.subheadline).foregroundStyle(Color.ink.opacity(0.85))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 9)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.noteFill.opacity(0.7), in: RoundedRectangle(cornerRadius: 10))
+                }
+                HStack(spacing: 10) {
+                    Text(highlight.metaLine).font(.caption).foregroundStyle(Color.inkSoft)
+                    if highlight.trimmed == true {
+                        Text("Trimmed").font(.caption.weight(.medium)).foregroundStyle(Color.accent)
+                    }
+                    Spacer()
+                    Menu {
+                        Button(action: onShare) { Label("Share as image…", systemImage: "photo") }
+                        Button { UIPasteboard.general.string = quoteText } label: { Label("Copy quote", systemImage: "doc.on.doc") }
+                        ShareLink(item: quoteText) { Label("Share text…", systemImage: "text.quote") }
+                    } label: {
+                        Image(systemName: "square.and.arrow.up").font(.subheadline).foregroundStyle(Color.accent)
+                            .frame(width: 32, height: 28)
+                    }
+                }
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 16)
+        .padding(.horizontal, isFocused ? 10 : 0)
+        .background(isFocused ? Color.noteFill.opacity(0.35) : .clear, in: RoundedRectangle(cornerRadius: 12))
+        .contentShape(Rectangle())
         .contextMenu {
-            Button { UIPasteboard.general.string = shareText } label: { Label("Copy quote", systemImage: "doc.on.doc") }
-            ShareLink(item: shareText)
+            Button(action: onShare) { Label("Share as image…", systemImage: "photo") }
+            Button { UIPasteboard.general.string = quoteText } label: { Label("Copy quote", systemImage: "doc.on.doc") }
         }
     }
 }

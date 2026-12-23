@@ -1,6 +1,11 @@
 # ❦ Marginalia for iPhone & iPad
 
-A small SwiftUI app with a **daily-highlight widget**: every day, a new passage from your library on your Home Screen or Lock Screen. You can also browse your books and highlights, search them and share a quote.
+A small SwiftUI app with a **daily-highlight widget**: every day, a new passage from your library on your Home Screen or Lock Screen. You can also browse your books and highlights (in book order, by date, or only the ones with a note), search them, and **share a quote as an image card**:
+- **Formats and styles:** the same as the website, Post 1:1, Story 9:16 and Wide 16:9, in Paper, Night, Cover or Terracotta, with or without your note.
+- **Translation:** *Language* translates the quote with Apple's **on-device** translator and uses the book's published title in that language from Wikidata. Translations are read-only, so what you share stays faithful to the book.
+- **Sharing:** *Share…* opens the iOS share sheet (Messages, Instagram, X, Photos…), or use *Copy image*.
+
+Trimming is done on the Mac (the iPhone reads a copy); trimmed highlights come through the snapshot.
 
 It reads a **read-only snapshot** that Marginalia on your Mac writes to iCloud Drive. Your Calibre library stays on the Mac: Calibre warns against putting its library in a synced folder, so only the snapshot goes through iCloud.
 
@@ -47,6 +52,10 @@ If the widget can't, a paid Apple Developer Program membership fixes it. That's 
 | `Shared/WidgetViews.swift` | The widget's views (small, medium, large, Lock Screen) |
 | `MarginaliaWidget/` | The widget: one timeline entry per day for a week |
 | `Marginalia/` | The app: onboarding, library, book pages, settings |
+| `Marginalia/ShareSheet.swift`, `ShareCard.swift` | The share window and the quote card (rendered with `ImageRenderer`) |
+| `Marginalia/Wikidata.swift` | Published titles in other languages (same matching as the website) |
+
+**Privacy:** translation runs on the iPhone (Apple's Translation framework, so iOS may ask to download a language the first time). To find a published title, only the book's title and author are sent to Wikidata. Translations and titles are cached on the iPhone.
 
 The app refreshes the snapshot each time it opens or comes to the foreground. The widget also tries to read the folder itself, and falls back to the app's copy.
 
@@ -72,6 +81,7 @@ The Simulator has no iCloud Drive, so debug builds accept two launch arguments:
 ```sh
 xcrun simctl launch booted <bundle id> -MarginaliaImportPath /path/to/Marginalia   # import a snapshot folder from the Mac
 xcrun simctl launch booted <bundle id> -MarginaliaGallery YES                       # show every widget size
+xcrun simctl launch booted <bundle id> -MarginaliaImportPath … -MarginaliaOpenBook <book id> -MarginaliaShare <highlight id>
 ```
 
 Create a demo snapshot with `node scripts/demo-library.mjs /tmp/demo`. Run Marginalia on it with *Sync to iPhone & iPad* pointing to a folder.

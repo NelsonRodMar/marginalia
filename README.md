@@ -67,7 +67,7 @@ Everything runs on your computer. Nothing is uploaded, and there's no account.
 - **Cleaned-up clippings:** when you extend a highlight, the Kindle saves it again as a new entry. Marginalia keeps only the final version and attaches each note to its highlight.
 - **Highlights from Calibre's viewer:** highlights you made in Calibre's own e-book viewer appear too.
 - **Light and dark themes**, and it works on mobile.
-- **iPhone & iPad app with a daily widget** *(first version)*: turn on **Sync to iPhone & iPad** in Settings. Marginalia then keeps a read-only copy of your highlights in iCloud Drive, and the iOS app in [`ios/`](ios/README.md) shows a new one every day on your Home Screen. Calibre stays on your Mac.
+- **iPhone & iPad app with a daily widget** *(first version)*: turn on **Sync to iPhone & iPad** in Settings. Marginalia then keeps a read-only copy of your highlights in iCloud Drive, and the iOS app in [`ios/`](ios/README.md) shows a new one every day on your Home Screen. You can also browse your books and share quote cards (with translation) from the iPhone. Calibre stays on your Mac.
 
 ## Requirements
 
