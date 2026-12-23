@@ -1,6 +1,8 @@
 // Share a highlight as a beautiful image card (rendered client-side on a <canvas>).
 // Formats for every network, several styles, and quick links to social networks.
 
+import { trimEditor } from './trim.js';
+
 const SERIF = '"Iowan Old Style", "Charter", "Palatino Linotype", Palatino, Georgia, serif';
 const SANS = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif';
 
@@ -306,7 +308,7 @@ const slug = (s) =>
 // ───────── Modal ─────────
 let modal = null;
 
-export async function openShare({ h, book, toast }) {
+export async function openShare({ h, book, toast, onTrim = null }) {
   closeShare();
   const prefs = JSON.parse(localStorage.getItem('sharePrefs') || '{}');
   const state = {
@@ -329,6 +331,10 @@ export async function openShare({ h, book, toast }) {
       <div class="share-side">
         <div class="eyebrow">Share this highlight</div>
         <h2 class="share-title">${esc(book.title)}</h2>
+        ${onTrim && h.key ? `<div class="share-group share-trim">
+          <button class="link-btn trim-open" data-act="trim">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>Trim the text</button>
+        </div>` : ''}
 
         <div class="share-group">
           <div class="share-label">Format</div>
@@ -369,13 +375,16 @@ export async function openShare({ h, book, toast }) {
   requestAnimationFrame(() => modal.classList.add('open'));
 
   const canvas = modal.querySelector('canvas');
+  // The highlight as shown: an unsaved trim still applies to this share.
+  const current = () => (state.preview != null ? { ...h, text: state.preview } : h);
   const draw = () => {
-    renderCard(canvas, { h, book, coverImg, ...state });
+    renderCard(canvas, { h: current(), book, coverImg, ...state });
     canvas.parentElement.dataset.format = state.format;
     modal.querySelectorAll('[data-format]').forEach((b) => b.classList.toggle('on', b.dataset.format === state.format));
     modal.querySelectorAll('[data-style]').forEach((b) => b.classList.toggle('on', b.dataset.style === state.style));
     modal.querySelector('#format-hint').textContent = FORMATS[state.format].hint;
-    localStorage.setItem('sharePrefs', JSON.stringify(state));
+    const { format, style, includeNote } = state;
+    localStorage.setItem('sharePrefs', JSON.stringify({ format, style, includeNote }));
   };
   draw();
 
@@ -403,11 +412,12 @@ export async function openShare({ h, book, toast }) {
     if (t.hasAttribute('data-close')) return closeShare();
     if (t.dataset.format) { state.format = t.dataset.format; draw(); }
     if (t.dataset.style) { state.style = t.dataset.style; draw(); }
+    if (t.dataset.act === 'trim') openTrim(t);
     if (t.dataset.act === 'download') { await download(); toast('Image saved'); }
     if (t.dataset.act === 'copy') toast((await copyImage()) ? 'Image copied — paste it anywhere' : 'Could not copy the image');
     if (t.dataset.act === 'native') {
       const file = new File([await blob()], fileName(), { type: 'image/png' });
-      const data = { files: [file], text: shareText(h, book, 500) };
+      const data = { files: [file], text: shareText(current(), book, 500) };
       try {
         if (navigator.canShare(data)) await navigator.share(data);
         else await navigator.share({ text: data.text });
@@ -418,11 +428,41 @@ export async function openShare({ h, book, toast }) {
     if (t.dataset.net) {
       const net = NETWORKS.find((n) => n.id === t.dataset.net);
       // Open the window synchronously (popup blockers), then copy the image.
-      window.open(net.url(shareText(h, book, net.max)), '_blank', 'noopener,noreferrer,width=720,height=760');
+      window.open(net.url(shareText(current(), book, net.max)), '_blank', 'noopener,noreferrer,width=720,height=760');
       const copied = await copyImage();
       toast(copied ? `Image copied — paste it into your ${net.label} post (⌘V)` : `Opening ${net.label}…`);
     }
   });
+  function openTrim(btn) {
+    const group = btn.parentElement;
+    btn.hidden = true;
+    const close = () => {
+      editor.remove();
+      btn.hidden = false;
+      state.preview = null;
+      draw();
+    };
+    const editor = trimEditor({
+      text: h.text,
+      original: h.original,
+      onInput: (v) => {
+        state.preview = v.trim() || null;
+        draw();
+      },
+      onCancel: close,
+      onSave: async (text) => {
+        try {
+          await onTrim(text);
+        } catch (err) {
+          toast(`Could not save: ${err.message}`);
+          return;
+        }
+        close();
+      },
+    });
+    group.appendChild(editor);
+    editor.focusInput();
+  }
   modal.querySelector('#share-note')?.addEventListener('change', (e) => {
     state.includeNote = e.target.checked;
     draw();
