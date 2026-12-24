@@ -64,7 +64,7 @@ Everything runs on your computer. Nothing is uploaded, and there's no account. T
 
 ## Features
 
-- **Library:** every book you've annotated, cover-out on wooden shelves. Hover a book and its cover swings open like a real book, showing how many highlights and notes it holds and the latest passage you marked. Books with no annotations are hidden. Sort by most recent, most highlighted, title or author.
+- **Library:** every book you've annotated, cover-out on wooden shelves. Hover a book and it opens like a real one: after a short pause it eases forward, the cover lifts and swings open onto its endpaper, a couple of loose pages flutter and settle, and the first page shows how many highlights and notes it holds and the latest passage you marked. Books with no annotations are hidden. Sort by most recent, most highlighted, title or author.
 - **Random highlight:** the home page shows one of your highlights at random. Press ↻ to see another.
 - **Book pages:** quotes with their page, location and date, and your notes. Show them in book order or by date, filter within a book, copy one quote, or copy/export all of a book's highlights as Markdown (handy for Obsidian or Notion).
 - **Trim a highlight:** captured a bit more than you meant? Click **Trim** on a highlight, or **Trim the text** in the share window. Select the words you want to keep, press **Keep selection**, then save. A trim can only **remove** text, never add or change it; the server checks this too. The shorter version is used everywhere: on the page, in search, in Markdown exports and on share cards. It's marked *Trimmed*, and **Start over** brings back the full text. In the share window you can also trim just for one image without saving.

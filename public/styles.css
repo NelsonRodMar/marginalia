@@ -16,6 +16,7 @@
   --wood-front: #b07f4f;
   --wood-front-2: #8d5f35;
   --endpaper: #c9663a;
+  --leaf-shine: rgba(255, 255, 255, .25);
   --endpaper-dot: rgba(255, 236, 210, .35);
   --endpaper-edge: #a9502b;
   --bg: #f5f0e6;
@@ -39,6 +40,7 @@
   --wood-front: #543a26;
   --wood-front-2: #3a281a;
   --endpaper: #7d3a20;
+  --leaf-shine: rgba(255, 255, 255, .03);
   --endpaper-dot: rgba(255, 220, 190, .22);
   --endpaper-edge: #5e2a16;
   --bg: #14120f;
@@ -784,10 +786,19 @@ body.modal-open { overflow: hidden; }
   background: radial-gradient(closest-side, rgba(30, 18, 6, .45), transparent);
   transition: opacity .5s var(--ease), transform .5s var(--ease);
 }
+/* Opening is choreographed like a real book: a short pause (so sweeping the mouse
+   along a shelf doesn't fling every book open), the book eases forward, the cover
+   lifts slowly then glides open, two loose leaves follow it, and the shadow the
+   cover casts slides off the page. Closing plays the same steps in reverse. */
+.book {
+  --open-ease: cubic-bezier(.45, .05, .2, 1);
+  --open-time: 1.15s;
+  --close-time: .8s;
+}
 .book-3d {
   position: relative; aspect-ratio: 2 / 3;
   transform-style: preserve-3d;
-  transition: transform .6s var(--ease);
+  transition: transform .7s var(--ease) .22s; /* settle back after the cover has closed */
 }
 .book-pages {
   position: absolute; inset: 1.5% 0 1.5% 0;
@@ -798,33 +809,60 @@ body.modal-open { overflow: hidden; }
     var(--paper);
   box-shadow: inset -1px 0 0 var(--rule), inset 0 1px 0 var(--rule), inset 0 -1px 0 var(--rule), var(--shadow);
   overflow: hidden;
+  container-type: inline-size;
 }
 .page {
-  position: absolute; inset: 0;
+  position: absolute; inset: 1.5% 0 1.5% 0;
+  container-type: inline-size;
+  transform: translateZ(1.2px);
   display: flex; flex-direction: column; justify-content: center; gap: 8%;
   padding: 12% 11% 12% 14%;
-  opacity: 0; transform: translateX(-6px);
-  transition: opacity .35s ease, transform .5s var(--ease);
+  opacity: 0;
+  transition: opacity .2s ease;
 }
 .page-count {
-  font-family: var(--sans); font-size: clamp(8px, 6.5cqw, 10.5px); letter-spacing: .08em; text-transform: uppercase;
+  font-family: var(--sans); font-size: clamp(8px, 8.7cqw, 10.5px); letter-spacing: .08em; text-transform: uppercase;
   color: var(--accent); font-weight: 600;
 }
 .page-text {
   margin: 0; font-family: var(--serif); font-style: italic; color: var(--ink);
-  font-size: clamp(10px, 7.6cqw, 13px); line-height: 1.4;
+  font-size: clamp(10px, 10.1cqw, 13px); line-height: 1.4;
   display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden;
 }
 .page-orn { color: var(--ink-3); font-size: 13px; text-align: center; }
-.book-pages { container-type: inline-size; }
+.page-shade {
+  /* the cover's shadow, sweeping across the page as it turns */
+  position: absolute; inset: 1.5% 0 1.5% 0; pointer-events: none; opacity: 0;
+  border-radius: 2px 6px 6px 2px;
+  transform: translateZ(1.3px);
+  background: linear-gradient(90deg, rgba(30, 18, 6, .38), rgba(30, 18, 6, .12) 45%, rgba(30, 18, 6, 0) 85%);
+}
+
+/* Loose leaves: thin sheets of paper that follow the cover a beat behind. */
+.leaf {
+  position: absolute; inset: 2% 1px 2% 0;
+  border-radius: 1px 5px 5px 1px;
+  transform-origin: left center;
+  background: linear-gradient(90deg, rgba(0,0,0,.10), rgba(0,0,0,0) 18%, var(--leaf-shine) 60%, rgba(0,0,0,.04)), var(--paper);
+  box-shadow: inset -1px 0 0 var(--rule);
+  transform: translateZ(.5px);
+}
+.leaf-2 { transform: translateZ(1px); inset: 2.5% 2px 2.5% 0; }
 
 .book-cover {
   position: absolute; inset: 0; z-index: 2;
   transform-origin: left center;
   transform-style: preserve-3d;
-  transition: transform .75s var(--ease);
+  transform: translateZ(1.5px);
+  transition: transform var(--close-time) var(--open-ease) .1s; /* leaves close first, then the cover */
 }
 .book-cover .cover { height: 100%; backface-visibility: hidden; transition: box-shadow .6s var(--ease); }
+.cover-sheen {
+  /* light catching the cover as it lifts */
+  position: absolute; inset: 0; border-radius: 3px 8px 8px 3px; pointer-events: none;
+  backface-visibility: hidden; opacity: 0;
+  background: linear-gradient(105deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.45) 55%, rgba(255,255,255,0) 80%);
+}
 .cover-inside {
   /* the inner face of the front cover: a patterned endpaper */
   position: absolute; inset: 0;
@@ -839,13 +877,43 @@ body.modal-open { overflow: hidden; }
 }
 .shelf-item .badge { transition: opacity .3s, transform .3s var(--ease); }
 
+@keyframes cover-shade { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: .22; } }
+/* A loose leaf is pulled up by the cover, hesitates, and falls back onto the pages. */
+@keyframes leaf-1 {
+  0% { transform: translateZ(.5px) rotateY(0); }
+  45% { transform: translateZ(.5px) rotateY(-64deg); }
+  75% { transform: translateZ(.5px) rotateY(-12deg); }
+  88% { transform: translateZ(.5px) rotateY(-5deg); }
+  100% { transform: translateZ(.5px) rotateY(0); }
+}
+@keyframes leaf-2 {
+  0% { transform: translateZ(1px) rotateY(0); }
+  45% { transform: translateZ(1px) rotateY(-38deg); }
+  78% { transform: translateZ(1px) rotateY(-6deg); }
+  100% { transform: translateZ(1px) rotateY(0); }
+}
+@keyframes cover-sheen { 0% { opacity: 0; } 35% { opacity: 1; } 70%, 100% { opacity: 0; } }
+
 @media (hover: hover) {
-  .book:hover .book-3d, .book:focus-visible .book-3d { transform: translateY(-10px) translateX(14%); }
-  .book:hover .book-cover, .book:focus-visible .book-cover { transform: rotateY(-118deg); }
+  .book:is(:hover, :focus-visible) .book-3d {
+    transform: translateY(-10px) translateX(14%);
+    transition: transform .55s var(--ease) .08s;
+  }
+  .book:is(:hover, :focus-visible) .book-cover {
+    transform: translateZ(1.5px) rotateY(-128deg);
+    transition: transform var(--open-time) var(--open-ease) .12s;
+  }
+  .book:is(:hover, :focus-visible) .leaf-1 { animation: leaf-1 1.15s cubic-bezier(.4, 0, .3, 1) .2s both; }
+  .book:is(:hover, :focus-visible) .leaf-2 { animation: leaf-2 1.05s cubic-bezier(.4, 0, .3, 1) .3s both; }
+  .book:is(:hover, :focus-visible) .page-shade { animation: cover-shade calc(var(--open-time) + .3s) ease-out .12s both; }
+  .book:is(:hover, :focus-visible) .cover-sheen { animation: cover-sheen .8s ease-out .12s both; }
+  .book:is(:hover, :focus-visible) .page {
+    opacity: 1;
+    transition: opacity .55s ease 1.05s; /* once the leaves have settled */
+  }
   .book:hover .book-cover .cover { box-shadow: none; }
-  .book:hover .page, .book:focus-visible .page { opacity: 1; transform: none; transition-delay: .18s; }
   .book:hover::after { opacity: .5; transform: scaleX(.9); }
-  .book:hover .badge, .book:focus-visible .badge { opacity: 0; transform: scale(.6); }
+  .book:is(:hover, :focus-visible) .badge { opacity: 0; transform: scale(.6); }
   .shelf-item:hover .shelf-label .card-title { color: var(--accent); }
 }
 @media (max-width: 600px) {

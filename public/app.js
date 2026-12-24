@@ -285,14 +285,16 @@ function shelfBookHTML(book, i) {
   return `<div class="shelf-item" style="--i:${i}">
       <a class="book" href="#/book/${book.id}" aria-label="${esc(book.title)} — ${plural(book.count, 'highlight')}">
         <div class="book-3d">
-          <div class="book-pages" aria-hidden="true">
-            <div class="page">
-              <div class="page-count">${plural(book.count, 'highlight')}${notes ? ` · ${plural(notes, 'note')}` : ''}</div>
-              <p class="page-text">${pageExcerpt(book)}</p>
-              <div class="page-orn">❦</div>
-            </div>
+          <div class="book-pages" aria-hidden="true"></div>
+          <div class="leaf leaf-1" aria-hidden="true"></div>
+          <div class="leaf leaf-2" aria-hidden="true"></div>
+          <div class="page" aria-hidden="true">
+            <div class="page-count">${plural(book.count, 'highlight')}${notes ? ` · ${plural(notes, 'note')}` : ''}</div>
+            <p class="page-text">${pageExcerpt(book)}</p>
+            <div class="page-orn">❦</div>
           </div>
-          <div class="book-cover">${coverHTML(book)}<div class="cover-inside"></div></div>
+          <div class="page-shade" aria-hidden="true"></div>
+          <div class="book-cover">${coverHTML(book)}<div class="cover-sheen"></div><div class="cover-inside"></div></div>
         </div>
         <span class="badge" title="${plural(book.count, 'highlight')}">${book.count}</span>
       </a>
