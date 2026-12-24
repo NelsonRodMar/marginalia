@@ -1,6 +1,7 @@
 // Debug-only helpers for the Simulator (not compiled into release builds):
 //   -MarginaliaImportPath <folder>   import a snapshot from a folder on the Mac (the Simulator has no iCloud Drive)
 //   -MarginaliaGallery               show every widget size, drawn by the real widget views
+//   -MarginaliaTapBook <id>          tap a book on the shelf after launch (to watch it open)
 //   -MarginaliaOpenBook <id>         open a book;  -MarginaliaShare <highlight id>  then open its share window
 
 #if DEBUG
@@ -11,6 +12,7 @@ enum DebugSupport {
     static var importPath: String? { UserDefaults.standard.string(forKey: "MarginaliaImportPath") }
     static var showGallery: Bool { UserDefaults.standard.bool(forKey: "MarginaliaGallery") }
     static var openBook: String? { nonEmpty("MarginaliaOpenBook") }
+    static var tapBook: String? { nonEmpty("MarginaliaTapBook") }
     static var shareHighlight: String? { nonEmpty("MarginaliaShare") }
     private static func nonEmpty(_ key: String) -> String? {
         guard let v = UserDefaults.standard.string(forKey: key), !v.isEmpty else { return nil }

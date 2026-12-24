@@ -5,6 +5,7 @@ struct RootView: View {
     @EnvironmentObject private var store: LibraryStore
     @State private var path: [String] = [] // book ids
     @State private var focus: String?      // highlight id to scroll to
+    @Namespace private var zoom            // books zoom out of their spot on the shelf
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -16,13 +17,20 @@ struct RootView: View {
                 }
             }
             .navigationDestination(for: String.self) { id in
-                if let book = store.book(id: id) {
-                    BookView(book: book, focus: focus)
-                } else {
-                    ContentUnavailableView("Book not found", systemImage: "book.closed")
+                Group {
+                    if let book = store.book(id: id) {
+                        BookView(book: book, focus: focus)
+                    } else {
+                        ContentUnavailableView("Book not found", systemImage: "book.closed")
+                    }
                 }
+                .navigationTransition(.zoom(sourceID: id, in: zoom))
             }
         }
+        .environment(\.bookOpener, BookOpener(namespace: zoom) { id in
+            focus = nil
+            path.append(id)
+        })
         #if DEBUG
         .task { if let id = DebugSupport.openBook { path = [id] } }
         #endif

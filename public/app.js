@@ -1058,12 +1058,21 @@ app.addEventListener('click', async (e) => {
 
   libraryScroll = scrollY;
   nameForTransition(item.querySelector('.page'), 'book-paper');
-  nameForTransition(item.querySelector('.book-cover .cover'), 'book-cover');
+  // The cover flies from where the closed book stands. The real cover is rotated
+  // open by now (it would turn edge-on mid-flight), so an invisible stand-in with
+  // the closed book's frame is used, and the book page's cover fades in as it flies.
+  const ghost = document.createElement('div');
+  ghost.className = 'vt-ghost';
+  item.querySelector('.book').append(ghost);
+  nameForTransition(ghost, 'book-cover');
   runTransition(() => {
     history.pushState(null, '', link.getAttribute('href'));
     document.title = 'Marginalia — your highlights';
     render();
-    nameForTransition(app.querySelector('.book-main'), 'book-paper');
+    // The page grows into the highlights column, unless that column is below the
+    // fold (one-column layout on phones): then the page simply fades out.
+    const main = app.querySelector('.book-main');
+    if (main && main.getBoundingClientRect().top < innerHeight * 0.6) nameForTransition(main, 'book-paper');
     nameForTransition(app.querySelector('.book-aside .cover'), 'book-cover');
   });
 });
