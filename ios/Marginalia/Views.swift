@@ -5,7 +5,8 @@ struct RootView: View {
     @EnvironmentObject private var store: LibraryStore
     @State private var path: [String] = [] // book ids
     @State private var focus: String?      // highlight id to scroll to
-    @Namespace private var zoom            // books zoom out of their spot on the shelf
+    @StateObject private var flight = CoverFlight()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -17,19 +18,25 @@ struct RootView: View {
                 }
             }
             .navigationDestination(for: String.self) { id in
-                Group {
-                    if let book = store.book(id: id) {
-                        BookView(book: book, focus: focus)
-                    } else {
-                        ContentUnavailableView("Book not found", systemImage: "book.closed")
-                    }
+                if let book = store.book(id: id) {
+                    BookView(book: book, focus: focus, arriving: flight.hides(id))
+                } else {
+                    ContentUnavailableView("Book not found", systemImage: "book.closed")
                 }
-                .navigationTransition(.zoom(sourceID: id, in: zoom))
             }
         }
-        .environment(\.bookOpener, BookOpener(namespace: zoom) { id in
+        .overlay { CoverFlightOverlay() }
+        .environmentObject(flight)
+        .environment(\.bookOpener, BookOpener { id in
             focus = nil
-            path.append(id)
+            guard !reduceMotion, let book = store.book(id: id), flight.start(book) else {
+                path.append(id)
+                return
+            }
+            // No slide: the book page fades in under the flying cover instead.
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) { path.append(id) }
         })
         #if DEBUG
         .task { if let id = DebugSupport.openBook { path = [id] } }
@@ -208,6 +215,14 @@ enum BookOrder: String, CaseIterable, Identifiable {
 struct BookView: View {
     let book: Book
     var focus: String?
+    @State private var veiled: Bool
+    @EnvironmentObject private var flight: CoverFlight
+
+    init(book: Book, focus: String? = nil, arriving: Bool = false) {
+        self.book = book
+        self.focus = focus
+        _veiled = State(initialValue: arriving)
+    }
     @State private var order: BookOrder = .book
     @State private var query = ""
     @State private var sharing: Pick?
@@ -250,11 +265,19 @@ struct BookView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 30)
+                .opacity(veiled ? 0 : 1)
             }
             .background(Color.paper)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search this book")
             .onAppear {
+                if veiled {
+                    var fade = 0.4
+                    #if DEBUG
+                    fade *= DebugSupport.slowMotion
+                    #endif
+                    withAnimation(.easeOut(duration: fade).delay(0.05)) { veiled = false }
+                }
                 #if DEBUG
                 if let id = DebugSupport.shareHighlight, let h = book.highlights.first(where: { $0.id == id }) {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { sharing = Pick(book: book, highlight: h) }
@@ -269,6 +292,9 @@ struct BookView: View {
     private var header: some View {
         HStack(alignment: .top, spacing: 16) {
             CoverView(book: book, image: CoverLoader.image(for: book, maxPixel: 400)).frame(width: 86)
+                // While the shelf's cover flies here, this one waits hidden, then takes over.
+                .opacity(flight.hides(book.id) ? 0 : 1)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { flight.land(book.id, at: $0) }
             VStack(alignment: .leading, spacing: 6) {
                 Text(book.title).font(.bookTitle(22)).foregroundStyle(Color.ink)
                 Text(book.authorLine).foregroundStyle(Color.inkSoft)

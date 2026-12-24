@@ -1,12 +1,10 @@
 // The library as a bookcase: covers standing on wooden shelves, titles on labels below.
-// Tapping a book zooms it straight into its page (the system zoom transition); going
-// back, the page shrinks back onto the shelf.
+// Tapping a book flies its cover to its place on the book page (see CoverFlight).
 
 import SwiftUI
 
-/// How the shelf asks RootView to show a book, and the namespace the zoom transition uses.
+/// How the shelf asks RootView to show a book.
 struct BookOpener {
-    var namespace: Namespace.ID?
     var open: (String) -> Void = { _ in }
 }
 
@@ -92,17 +90,10 @@ private struct ShelfRow: View {
         #endif
     }
 
-    @ViewBuilder
     private func book(_ book: Book) -> some View {
-        let source = Button { open(book) } label: { ShelfBook(book: book) }
+        Button { open(book) } label: { ShelfBook(book: book) }
             .buttonStyle(PullFromShelf())
             .accessibilityLabel("\(book.title), \(book.highlights.count) highlights")
-
-        if let ns = opener.namespace {
-            source.matchedTransitionSource(id: book.id, in: ns) { $0.clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous)) }
-        } else {
-            source
-        }
     }
 
     private func open(_ book: Book) {
@@ -112,6 +103,7 @@ private struct ShelfRow: View {
 
 private struct ShelfBook: View {
     let book: Book
+    @EnvironmentObject private var flight: CoverFlight
 
     var body: some View {
         CoverView(book: book, image: CoverLoader.image(for: book, maxPixel: 420))
@@ -121,6 +113,7 @@ private struct ShelfBook: View {
                                startPoint: .leading, endPoint: .trailing)
                     .frame(width: 10)
             }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { flight.sources[book.id] = $0 }
             .overlay(alignment: .topTrailing) {
                 Text("\(book.highlights.count)")
                     .font(.caption2.weight(.bold)).foregroundStyle(.white)
@@ -168,5 +161,71 @@ private struct Plank: View {
         .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
         .shadow(color: Color(red: 0.16, green: 0.1, blue: 0.04).opacity(0.35), radius: 7, y: 7)
         .accessibilityHidden(true)
+    }
+}
+
+/// Flies a book's cover from its spot on the shelf to its place on the book page,
+/// like the website: the book page appears (without the usual slide) and fades in
+/// underneath while a copy of the cover travels; the real cover takes over on landing.
+@MainActor
+final class CoverFlight: ObservableObject {
+    struct Flight {
+        let book: Book
+        var rect: CGRect
+        var landing = false
+    }
+
+    @Published private(set) var flight: Flight?
+    /// Where each cover currently is on screen (global coordinates). Not published:
+    /// it changes on every scroll and nothing needs to redraw for it.
+    var sources: [String: CGRect] = [:]
+
+    func start(_ book: Book) -> Bool {
+        guard let from = sources[book.id], from.width > 0 else { return false }
+        flight = Flight(book: book, rect: from)
+        return true
+    }
+
+    /// Called with every measurement of the destination cover. The first layout pass
+    /// can report a bogus position, so off-screen rects are ignored, and a later
+    /// measurement re-targets the flight (SwiftUI blends the springs smoothly).
+    func land(_ id: String, at rect: CGRect) {
+        guard var f = flight, f.book.id == id, rect.width > 0, rect.minX >= 0, rect.minY >= 0,
+              rect != f.rect else { return }
+        f.landing = true
+        f.rect = rect
+        var duration = 0.55
+        #if DEBUG
+        duration *= DebugSupport.slowMotion
+        #endif
+        withAnimation(.spring(duration: duration, bounce: 0.1)) { flight = f }
+        landingID += 1
+        let token = landingID
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(duration + 0.05))
+            if self?.landingID == token { self?.flight = nil }
+        }
+    }
+
+    private var landingID = 0
+
+    func hides(_ id: String) -> Bool { flight?.book.id == id }
+}
+
+/// The cover in flight, drawn above everything.
+struct CoverFlightOverlay: View {
+    @EnvironmentObject private var flight: CoverFlight
+
+    var body: some View {
+        GeometryReader { geo in
+            if let f = flight.flight {
+                let origin = geo.frame(in: .global).origin
+                CoverView(book: f.book, image: CoverLoader.image(for: f.book, maxPixel: 420))
+                    .frame(width: f.rect.width, height: f.rect.height)
+                    .position(x: f.rect.midX - origin.x, y: f.rect.midY - origin.y)
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
     }
 }
