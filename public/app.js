@@ -119,7 +119,7 @@ function coverHTML(book) {
   // Size by overall length, but also by the longest word so a word never gets split.
   const longest = Math.max(...book.title.split(/\s+/).map((w) => w.length));
   const fs = Math.min(len < 14 ? 22 : len < 28 ? 18 : len < 50 ? 15 : 13, Math.floor(220 / Math.max(longest, 1)));
-  return `<div class="cover"><div class="gen-cover" style="--c1:${c1};--c2:${c2};--fs:${fs}px">
+  return `<div class="cover"><div class="gen-cover" style="--c1:${c1};--c2:${c2};--fs:${fs}px;--fsc:${(fs / 1.68).toFixed(2)}">
       <div><div class="g-rule"></div></div>
       <div class="g-title">${esc(book.title)}</div>
       <div><div class="g-author">${esc(book.authors.join(', '))}</div></div>
@@ -261,6 +261,73 @@ function cardHTML(book) {
     </a>`;
 }
 
+// ───────── Bookshelf ─────────
+// Books stand cover-out on wooden shelves. Rows are built in JS so every shelf
+// runs the full width, even when the last one is only partly filled.
+const SHELF_GAP = 28;
+function shelfColumns(width) {
+  const min = width < 600 ? 104 : 150;
+  const gap = width < 600 ? 18 : SHELF_GAP;
+  return Math.max(2, Math.floor((width + gap) / (min + gap)));
+}
+
+function pageExcerpt(book) {
+  // The inside page shows the latest passage you marked in this book.
+  const h = [...book.highlights].filter((x) => x.text && !x.limitReached)
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+  if (!h) return '';
+  const t = h.text.length > 150 ? h.text.slice(0, 150).replace(/\s+\S*$/, '') + '…' : h.text;
+  return esc(t);
+}
+
+function shelfBookHTML(book, i) {
+  const notes = book.highlights.filter((h) => h.note).length;
+  return `<div class="shelf-item" style="--i:${i}">
+      <a class="book" href="#/book/${book.id}" aria-label="${esc(book.title)} — ${plural(book.count, 'highlight')}">
+        <div class="book-3d">
+          <div class="book-pages" aria-hidden="true">
+            <div class="page">
+              <div class="page-count">${plural(book.count, 'highlight')}${notes ? ` · ${plural(notes, 'note')}` : ''}</div>
+              <p class="page-text">${pageExcerpt(book)}</p>
+              <div class="page-orn">❦</div>
+            </div>
+          </div>
+          <div class="book-cover">${coverHTML(book)}<div class="cover-inside"></div></div>
+        </div>
+        <span class="badge" title="${plural(book.count, 'highlight')}">${book.count}</span>
+      </a>
+      <a class="shelf-label" href="#/book/${book.id}" tabindex="-1">
+        <span class="card-title">${esc(book.title)}</span>
+        <span class="card-author">${esc(book.authors.join(', '))}</span>
+      </a>
+    </div>`;
+}
+
+function shelvesHTML(books, cols) {
+  const rows = [];
+  for (let i = 0; i < books.length; i += cols) rows.push(books.slice(i, i + cols));
+  return rows.map((row, r) => `<div class="shelf" style="--cols:${cols}">
+      ${row.map((b, j) => shelfBookHTML(b, r * 2 + j)).join('')}
+    </div>`).join('');
+}
+
+let shelfObserver;
+function mountShelves(books) {
+  const el = document.getElementById('shelves');
+  if (!el) return;
+  let cols = 0;
+  const draw = () => {
+    const next = shelfColumns(el.clientWidth);
+    if (next === cols) return;
+    cols = next;
+    el.innerHTML = shelvesHTML(books, cols);
+  };
+  draw();
+  shelfObserver?.disconnect();
+  shelfObserver = new ResizeObserver(draw);
+  shelfObserver.observe(el);
+}
+
 function renderLibrary() {
   const { stats, books } = state.data;
   if (!books.length) {
@@ -286,7 +353,8 @@ function renderLibrary() {
           .map(([k, l]) => `<button data-sort="${k}" class="${state.sort === k ? 'on' : ''}">${l}</button>`).join('')}
       </div>
     </div>
-    <div class="grid fade-in">${sortBooks(books).map(cardHTML).join('')}</div>`;
+    <div id="shelves" class="bookcase fade-in"></div>`;
+  mountShelves(sortBooks(books));
 
   app.querySelectorAll('[data-sort]').forEach((b) =>
     b.addEventListener('click', () => {

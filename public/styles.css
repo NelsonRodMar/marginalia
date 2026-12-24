@@ -11,6 +11,13 @@
 }
 
 :root[data-theme="light"] {
+  --wood-top: #d9b386;
+  --wood-top-2: #c49766;
+  --wood-front: #b07f4f;
+  --wood-front-2: #8d5f35;
+  --endpaper: #c9663a;
+  --endpaper-dot: rgba(255, 236, 210, .35);
+  --endpaper-edge: #a9502b;
   --bg: #f5f0e6;
   --bg-2: #efe8da;
   --paper: #fbf8f1;
@@ -27,6 +34,13 @@
 }
 
 :root[data-theme="dark"] {
+  --wood-top: #75553b;
+  --wood-top-2: #5e4430;
+  --wood-front: #543a26;
+  --wood-front-2: #3a281a;
+  --endpaper: #7d3a20;
+  --endpaper-dot: rgba(255, 220, 190, .22);
+  --endpaper-edge: #5e2a16;
   --bg: #14120f;
   --bg-2: #1b1814;
   --paper: #201d18;
@@ -225,11 +239,6 @@ main {
 .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
 /* ───────── Book grid ───────── */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 40px 28px;
-}
 .card { display: flex; flex-direction: column; gap: 12px; cursor: pointer; }
 .card:focus-visible { outline: none; }
 .card:focus-visible .cover { box-shadow: 0 0 0 3px var(--accent), var(--shadow-lg); }
@@ -243,6 +252,7 @@ main {
   box-shadow: var(--shadow);
   transform-origin: left center;
   transition: transform .45s var(--ease), box-shadow .45s var(--ease);
+  container-type: inline-size;
 }
 .cover::after {
   /* spine & sheen */
@@ -284,7 +294,8 @@ main {
 .gen-cover .g-rule { width: 30%; height: 2px; background: currentColor; opacity: .6; }
 .gen-cover .g-title {
   font-family: var(--serif); font-weight: 600;
-  font-size: var(--fs, 17px); line-height: 1.12; letter-spacing: -.01em;
+  /* --fs is tuned for a 168px cover; shrink with smaller covers so words never split */
+  font-size: min(var(--fs, 17px), calc(var(--fsc, 10) * 1cqw)); line-height: 1.12; letter-spacing: -.01em;
   text-wrap: balance; overflow-wrap: break-word; hyphens: auto;
 }
 .gen-cover .g-author { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
@@ -648,7 +659,6 @@ body.modal-open { overflow: hidden; }
   .search { width: auto; flex: 1; }
   .search kbd { display: none; }
   main { padding: 0 16px 60px; }
-  .grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 30px 18px; }
   .stats { grid-template-columns: repeat(2, auto); }
   .hl { padding-left: 20px; }
   .hl-text { font-size: 17px; }
@@ -717,3 +727,129 @@ body.modal-open { overflow: hidden; }
 .export-details[hidden] { display: none; }
 .sub-label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
 .status code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; }
+
+/* ───────── Bookshelf ───────── */
+.bookcase { display: flex; flex-direction: column; gap: 30px; padding-top: 4px; }
+.shelf {
+  --gap: 28px;
+  --head: 26px;  /* room above the books, so a lifted book never clips */
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 0 var(--gap);
+  padding: var(--head) 22px 0;
+  align-items: start;
+}
+/* The plank: a top surface the books stand on, then its front edge. */
+.shelf::before {
+  --cover-h: calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols) * 1.5);
+  content: ""; position: absolute; left: 0; right: 0; z-index: 0;
+  top: calc(var(--head) + var(--cover-h) - 9px);
+  height: 30px;
+  border-radius: 3px;
+  background:
+    linear-gradient(180deg, var(--wood-top-2) 0, var(--wood-top) 12px, rgba(255,255,255,.18) 12px, var(--wood-front) 13px, var(--wood-front-2) 100%),
+    repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 37px, rgba(0,0,0,.05) 37px 39px, rgba(0,0,0,0) 39px 83px, rgba(255,255,255,.05) 83px 84px);
+  background-blend-mode: normal, multiply;
+  box-shadow: 0 14px 18px -10px rgba(40, 25, 10, .45), inset 0 -1px 0 rgba(0,0,0,.18);
+}
+/* Soft shadow the plank casts on the wall below it. */
+.shelf::after {
+  --cover-h: calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols) * 1.5);
+  content: ""; position: absolute; left: 6px; right: 6px; z-index: 0;
+  top: calc(var(--head) + var(--cover-h) + 21px); height: 20px;
+  background: radial-gradient(60% 100% at 50% 0, rgba(40, 25, 10, .16), transparent);
+  pointer-events: none;
+}
+.shelf-item {
+  position: relative; z-index: 1; min-width: 0;
+  display: flex; flex-direction: column;
+  animation: shelf-in .6s var(--ease) both;
+  animation-delay: calc(min(var(--i), 14) * 35ms);
+}
+@keyframes shelf-in { from { opacity: 0; transform: translateY(12px); } }
+.shelf-item:hover, .shelf-item:focus-within { z-index: 5; }
+.shelf-label { display: flex; flex-direction: column; margin-top: 30px; padding: 0 2px; }
+.shelf-label .card-title { font-size: 15px; }
+.shelf-label .card-author { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ───────── A book you can open ───────── */
+.book { display: block; position: relative; perspective: 1600px; perspective-origin: 30% 40%; }
+.book:focus-visible { outline: none; }
+.book:focus-visible .book-pages { box-shadow: 0 0 0 3px var(--accent); }
+.book::after {
+  /* contact shadow on the plank */
+  content: ""; position: absolute; left: 4%; right: 2%; bottom: -3px; height: 8px; z-index: -1;
+  background: radial-gradient(closest-side, rgba(30, 18, 6, .45), transparent);
+  transition: opacity .5s var(--ease), transform .5s var(--ease);
+}
+.book-3d {
+  position: relative; aspect-ratio: 2 / 3;
+  transform-style: preserve-3d;
+  transition: transform .6s var(--ease);
+}
+.book-pages {
+  position: absolute; inset: 1.5% 0 1.5% 0;
+  border-radius: 2px 6px 6px 2px;
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.16), rgba(0,0,0,0) 14%),
+    repeating-linear-gradient(0deg, transparent 0 2px, rgba(120, 100, 70, .07) 2px 3px) right / 5px 100% no-repeat,
+    var(--paper);
+  box-shadow: inset -1px 0 0 var(--rule), inset 0 1px 0 var(--rule), inset 0 -1px 0 var(--rule), var(--shadow);
+  overflow: hidden;
+}
+.page {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; justify-content: center; gap: 8%;
+  padding: 12% 11% 12% 14%;
+  opacity: 0; transform: translateX(-6px);
+  transition: opacity .35s ease, transform .5s var(--ease);
+}
+.page-count {
+  font-family: var(--sans); font-size: clamp(8px, 6.5cqw, 10.5px); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--accent); font-weight: 600;
+}
+.page-text {
+  margin: 0; font-family: var(--serif); font-style: italic; color: var(--ink);
+  font-size: clamp(10px, 7.6cqw, 13px); line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden;
+}
+.page-orn { color: var(--ink-3); font-size: 13px; text-align: center; }
+.book-pages { container-type: inline-size; }
+
+.book-cover {
+  position: absolute; inset: 0; z-index: 2;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transition: transform .75s var(--ease);
+}
+.book-cover .cover { height: 100%; backface-visibility: hidden; transition: box-shadow .6s var(--ease); }
+.cover-inside {
+  /* the inner face of the front cover: a patterned endpaper */
+  position: absolute; inset: 0;
+  transform: rotateY(180deg); backface-visibility: hidden;
+  border-radius: 8px 3px 3px 8px;
+  background:
+    linear-gradient(270deg, rgba(0,0,0,.28), rgba(0,0,0,0) 12%),
+    radial-gradient(circle at 25% 25%, var(--endpaper-dot) 0 1.6px, transparent 2.2px) 0 0 / 14px 14px,
+    radial-gradient(circle at 75% 75%, var(--endpaper-dot) 0 1.6px, transparent 2.2px) 0 0 / 14px 14px,
+    var(--endpaper);
+  box-shadow: inset 0 0 0 5px var(--endpaper-edge), -6px 10px 20px -8px rgba(30, 18, 6, .35);
+}
+.shelf-item .badge { transition: opacity .3s, transform .3s var(--ease); }
+
+@media (hover: hover) {
+  .book:hover .book-3d, .book:focus-visible .book-3d { transform: translateY(-10px) translateX(14%); }
+  .book:hover .book-cover, .book:focus-visible .book-cover { transform: rotateY(-118deg); }
+  .book:hover .book-cover .cover { box-shadow: none; }
+  .book:hover .page, .book:focus-visible .page { opacity: 1; transform: none; transition-delay: .18s; }
+  .book:hover::after { opacity: .5; transform: scaleX(.9); }
+  .book:hover .badge, .book:focus-visible .badge { opacity: 0; transform: scale(.6); }
+  .shelf-item:hover .shelf-label .card-title { color: var(--accent); }
+}
+@media (max-width: 600px) {
+  .shelf { --gap: 18px; --head: 18px; padding: var(--head) 10px 0; }
+  .shelf-label .card-title { font-size: 14px; }
+  .bookcase { gap: 24px; }
+}

@@ -107,30 +107,45 @@ struct LibraryView: View {
     }
 
     var body: some View {
-        List {
-            if query.isEmpty, let today = DailyPick.pick(snapshot) {
-                Section {
-                    NavigationLink(value: today.book.id) { TodayCard(pick: today) }
-                        .listRowBackground(Color.paperRaised)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                if query.isEmpty, let today = DailyPick.pick(snapshot) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text("Today’s highlight").sectionHeader()
+                            Spacer()
+                            Button { sharing = today } label: { Image(systemName: "square.and.arrow.up") }
+                                .font(.subheadline)
+                                .accessibilityLabel("Share today’s highlight")
+                        }
+                        NavigationLink(value: today.book.id) {
+                            TodayCard(pick: today)
+                                .padding(.horizontal, 16).padding(.vertical, 6)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(Color.paperRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
                         .contextMenu { Button { sharing = today } label: { Label("Share as image…", systemImage: "photo") } }
-                } header: {
-                    HStack {
-                        Text("Today’s highlight")
-                        Spacer()
-                        Button { sharing = today } label: { Image(systemName: "square.and.arrow.up") }
-                            .font(.subheadline).textCase(nil)
+                    }
+                    .padding(.horizontal, 16)
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(query.isEmpty
+                         ? "\(snapshot.books.count) books · \(snapshot.highlightCount) highlights"
+                         : "\(books.count) of \(snapshot.books.count) books")
+                        .sectionHeader()
+                        .padding(.horizontal, 16)
+                    if books.isEmpty {
+                        ContentUnavailableView.search(text: query).padding(.top, 30)
+                    } else {
+                        Bookshelf(books: books)
                     }
                 }
             }
-            Section {
-                ForEach(books) { book in
-                    NavigationLink(value: book.id) { BookRow(book: book) }
-                }
-            } header: {
-                Text("\(snapshot.books.count) books · \(snapshot.highlightCount) highlights")
-            }
+            .padding(.top, 8)
+            .padding(.bottom, 30)
         }
-        .scrollContentBackground(.hidden)
         .background(Color.paper)
         .navigationTitle("Marginalia")
         .searchable(text: $query, prompt: "Books, authors, highlights")
@@ -151,6 +166,12 @@ struct LibraryView: View {
     }
 }
 
+private extension Text {
+    func sectionHeader() -> some View {
+        self.font(.footnote.weight(.semibold)).foregroundStyle(Color.inkSoft).textCase(.uppercase)
+    }
+}
+
 struct TodayCard: View {
     let pick: Pick
     var body: some View {
@@ -165,25 +186,6 @@ struct TodayCard: View {
             }
         }
         .padding(.vertical, 8)
-    }
-}
-
-struct BookRow: View {
-    let book: Book
-    var body: some View {
-        HStack(spacing: 14) {
-            CoverView(book: book, image: CoverLoader.image(for: book, maxPixel: 180)).frame(width: 44)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(book.title).font(.bookTitle(16)).foregroundStyle(Color.ink).lineLimit(2)
-                Text(book.authorLine).font(.subheadline).foregroundStyle(Color.inkSoft).lineLimit(1)
-            }
-            Spacer()
-            Text("\(book.highlights.count)")
-                .font(.caption.weight(.semibold)).foregroundStyle(.white)
-                .padding(.horizontal, 7).padding(.vertical, 3)
-                .background(Color.accent, in: Capsule())
-        }
-        .padding(.vertical, 4)
     }
 }
 
