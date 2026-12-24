@@ -272,30 +272,12 @@ function shelfColumns(width) {
   return Math.max(2, Math.floor((width + gap) / (min + gap)));
 }
 
-function pageExcerpt(book) {
-  // The inside page shows the latest passage you marked in this book.
-  const h = [...book.highlights].filter((x) => x.text && !x.limitReached)
-    .sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
-  if (!h) return '';
-  const t = h.text.length > 150 ? h.text.slice(0, 150).replace(/\s+\S*$/, '') + '…' : h.text;
-  return esc(t);
-}
-
 function shelfBookHTML(book, i) {
-  const notes = book.highlights.filter((h) => h.note).length;
   return `<div class="shelf-item" data-book="${book.id}" style="--i:${i}">
       <a class="book" href="#/book/${book.id}" aria-label="${esc(book.title)} — ${plural(book.count, 'highlight')}">
         <div class="book-3d">
           <div class="book-pages" aria-hidden="true"></div>
-          <div class="leaf leaf-1" aria-hidden="true"></div>
-          <div class="leaf leaf-2" aria-hidden="true"></div>
-          <div class="page" aria-hidden="true">
-            <div class="page-count">${plural(book.count, 'highlight')}${notes ? ` · ${plural(notes, 'note')}` : ''}</div>
-            <p class="page-text">${pageExcerpt(book)}</p>
-            <div class="page-orn">❦</div>
-          </div>
-          <div class="page-shade" aria-hidden="true"></div>
-          <div class="book-cover">${coverHTML(book)}<div class="cover-sheen"></div><div class="cover-inside"></div></div>
+          <div class="book-cover">${coverHTML(book)}</div>
         </div>
         <span class="badge" title="${plural(book.count, 'highlight')}">${book.count}</span>
       </a>
@@ -1011,68 +993,36 @@ addEventListener('hashchange', () => {
 });
 
 // ───────── Opening and closing a book ─────────
-// Clicking a book on the shelf swings its cover fully open, then (View Transitions
-// API) its page grows into the book page while the cover flies into place. Going
-// back, the cover flies home to its shelf. Without the API, navigation is instant.
+// With the View Transitions API, clicking a book navigates at once while its cover
+// flies to its place on the book page; going back, it flies home to its shelf and
+// the library scroll position is restored. Without the API, navigation is instant.
 let libraryScroll = 0;
 const hoverQuery = matchMedia('(hover: hover)');
 const syncHover = () => document.documentElement.classList.toggle('can-hover', hoverQuery.matches);
 syncHover();
 hoverQuery.addEventListener('change', syncHover);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const canTransition = () => !!document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function nameForTransition(el, name) {
   if (el) el.style.viewTransitionName = name;
 }
-function clearTransitionNames() {
-  document.querySelectorAll('[style*="view-transition-name"]').forEach((el) => (el.style.viewTransitionName = ''));
-  document.documentElement.classList.remove('vt-running');
-}
 function runTransition(update) {
-  document.documentElement.classList.add('vt-running');
   const t = document.startViewTransition(update);
-  t.finished.finally(clearTransitionNames);
-  return t;
+  t.finished.finally(() =>
+    document.querySelectorAll('[style*="view-transition-name"]').forEach((el) => (el.style.viewTransitionName = ''))
+  );
 }
 
-// When did the pointer arrive on a book? (to know whether it is already open)
-app.addEventListener('pointerover', (e) => {
-  const item = e.target.closest('.shelf-item');
-  if (item && !item.dataset.since) item.dataset.since = performance.now();
-});
-app.addEventListener('pointerout', (e) => {
-  const item = e.target.closest('.shelf-item');
-  if (item && !item.contains(e.relatedTarget)) delete item.dataset.since;
-});
-
-app.addEventListener('click', async (e) => {
+app.addEventListener('click', (e) => {
   const link = e.target.closest('.shelf-item a');
   if (!link || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !canTransition()) return;
   e.preventDefault();
-  const item = link.closest('.shelf-item');
-  if (item.classList.contains('is-opening')) return;
-  const alreadyOpen = performance.now() - Number(item.dataset.since || Infinity) > 1300;
-  item.classList.add('is-opening');
-  await sleep(alreadyOpen ? 280 : 620);
-
   libraryScroll = scrollY;
-  nameForTransition(item.querySelector('.page'), 'book-paper');
-  // The cover flies from where the closed book stands. The real cover is rotated
-  // open by now (it would turn edge-on mid-flight), so an invisible stand-in with
-  // the closed book's frame is used, and the book page's cover fades in as it flies.
-  const ghost = document.createElement('div');
-  ghost.className = 'vt-ghost';
-  item.querySelector('.book').append(ghost);
-  nameForTransition(ghost, 'book-cover');
+  nameForTransition(link.closest('.shelf-item').querySelector('.book-cover'), 'book-cover');
   runTransition(() => {
     history.pushState(null, '', link.getAttribute('href'));
     document.title = 'Marginalia — your highlights';
     render();
-    // The page grows into the highlights column, unless that column is below the
-    // fold (one-column layout on phones): then the page simply fades out.
-    const main = app.querySelector('.book-main');
-    if (main && main.getBoundingClientRect().top < innerHeight * 0.6) nameForTransition(main, 'book-paper');
     nameForTransition(app.querySelector('.book-aside .cover'), 'book-cover');
   });
 });
@@ -1086,7 +1036,7 @@ function closeBook(id) {
   nameForTransition(app.querySelector('.book-aside .cover'), 'book-cover');
   runTransition(() => {
     back();
-    nameForTransition(app.querySelector(`.shelf-item[data-book="${CSS.escape(id)}"] .book-cover .cover`), 'book-cover');
+    nameForTransition(app.querySelector(`.shelf-item[data-book="${CSS.escape(id)}"] .book-cover`), 'book-cover');
   });
 }
 

@@ -8,7 +8,7 @@ Marginalia reads your Calibre library and your Kindle's `My Clippings.txt` and s
 
 Everything runs on your computer. Nothing is uploaded, and there's no account. The optional iPhone app only reads a copy that your Mac writes to your own iCloud Drive.
 
-![The Marginalia library: a highlight shown at random, reading stats, and annotated books on wooden shelves, with one book opened under the mouse to show its latest highlight](docs/screenshots/library.jpg)
+![The Marginalia library: a highlight shown at random, reading stats, and annotated books on wooden shelves, with one book lifted under the mouse, its cover opening a crack](docs/screenshots/library.jpg)
 
 <table>
   <tr>
@@ -64,7 +64,7 @@ Everything runs on your computer. Nothing is uploaded, and there's no account. T
 
 ## Features
 
-- **Library:** every book you've annotated, cover-out on wooden shelves. Hover a book and it opens like a real one: after a short pause it eases forward, the cover lifts and swings open onto its endpaper, a couple of loose pages flutter and settle, and the first page shows how many highlights and notes it holds and the latest passage you marked. Click it and the cover swings all the way open, the page grows into the book's page and the cover flies into place; going back, the cover returns to its shelf, right where you left off (Chrome, Edge and Safari 18+; other browsers switch instantly). Books with no annotations are hidden. Sort by most recent, most highlighted, title or author.
+- **Library:** every book you've annotated, cover-out on wooden shelves. Hover a book and it comes off the shelf a little, its cover opening a crack onto the edges of its pages. Click it and its cover flies to its place on the book's page; going back, it returns to its shelf, right where you left off (Chrome, Edge and Safari 18+; other browsers switch instantly). Books with no annotations are hidden. Sort by most recent, most highlighted, title or author.
 - **Random highlight:** the home page shows one of your highlights at random. Press ↻ to see another.
 - **Book pages:** quotes with their page, location and date, and your notes. Show them in book order or by date, filter within a book, copy one quote, or copy/export all of a book's highlights as Markdown (handy for Obsidian or Notion).
 - **Trim a highlight:** captured a bit more than you meant? Click **Trim** on a highlight, or **Trim the text** in the share window. Select the words you want to keep, press **Keep selection**, then save. A trim can only **remove** text, never add or change it; the server checks this too. The shorter version is used everywhere: on the page, in search, in Markdown exports and on share cards. It's marked *Trimmed*, and **Start over** brings back the full text. In the share window you can also trim just for one image without saving.
@@ -77,7 +77,7 @@ Everything runs on your computer. Nothing is uploaded, and there's no account. T
 - **Cleaned-up clippings:** when you extend a highlight, the Kindle saves it again as a new entry. Marginalia keeps only the final version and attaches each note to its highlight.
 - **Highlights from Calibre's viewer:** highlights you made in Calibre's own e-book viewer appear too.
 - **Light and dark themes**, and it works on mobile.
-- **iPhone & iPad app with a daily widget** *(first version)*: turn on **Sync to iPhone & iPad** in Settings. Marginalia then keeps a read-only copy of your highlights in iCloud Drive, and the iOS app in [`ios/`](ios/README.md) shows a new one every day on your Home Screen. You can also browse your books on the same wooden shelves (tap one and it opens like on the website, then zooms into its page) and share quote cards (with translation) from the iPhone. Calibre stays on your Mac.
+- **iPhone & iPad app with a daily widget** *(first version)*: turn on **Sync to iPhone & iPad** in Settings. Marginalia then keeps a read-only copy of your highlights in iCloud Drive, and the iOS app in [`ios/`](ios/README.md) shows a new one every day on your Home Screen. You can also browse your books on the same wooden shelves (tap one and it zooms into its page) and share quote cards (with translation) from the iPhone. Calibre stays on your Mac.
 
 ## Requirements
 
