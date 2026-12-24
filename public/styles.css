@@ -788,17 +788,21 @@ body.modal-open { overflow: hidden; }
 }
 /* Opening is choreographed like a real book: a short pause (so sweeping the mouse
    along a shelf doesn't fling every book open), the book eases forward, the cover
-   lifts slowly then glides open, two loose leaves follow it, and the shadow the
-   cover casts slides off the page. Closing plays the same steps in reverse. */
+   lifts slowly then glides open, a couple of loose leaves are pulled up with it
+   and fall back, and the cover's shadow slides off the page.
+   Everything is a transition (never a keyframe animation), so leaving halfway
+   simply reverses from wherever the book is: nothing snaps.
+   The hover target is the whole shelf column, which never moves, so the book
+   shifting under the pointer can't make it flicker. */
 .book {
   --open-ease: cubic-bezier(.45, .05, .2, 1);
   --open-time: 1.15s;
-  --close-time: .8s;
+  --close-time: .75s;
 }
 .book-3d {
   position: relative; aspect-ratio: 2 / 3;
   transform-style: preserve-3d;
-  transition: transform .7s var(--ease) .22s; /* settle back after the cover has closed */
+  transition: transform .7s var(--ease) .2s; /* settle back after the cover has closed */
 }
 .book-pages {
   position: absolute; inset: 1.5% 0 1.5% 0;
@@ -808,15 +812,22 @@ body.modal-open { overflow: hidden; }
     repeating-linear-gradient(0deg, transparent 0 2px, rgba(120, 100, 70, .07) 2px 3px) right / 5px 100% no-repeat,
     var(--paper);
   box-shadow: inset -1px 0 0 var(--rule), inset 0 1px 0 var(--rule), inset 0 -1px 0 var(--rule), var(--shadow);
-  overflow: hidden;
-  container-type: inline-size;
 }
+/* Layers, back to front. Generous gaps so GPU depth sorting never mixes them up. */
+.leaf { --z: 2px; }
+.leaf-2 { --z: 4px; }
+.page { --z: 6px; }
+.page-shade { --z: 7px; }
+.book-cover { --z: 9px; }
+
 .page {
   position: absolute; inset: 1.5% 0 1.5% 0;
   container-type: inline-size;
-  transform: translateZ(1.2px);
+  transform: translateZ(var(--z));
   display: flex; flex-direction: column; justify-content: center; gap: 8%;
   padding: 12% 11% 12% 14%;
+  border-radius: 2px 6px 6px 2px;
+  background: linear-gradient(90deg, rgba(0,0,0,.12), rgba(0,0,0,0) 14%), var(--paper);
   opacity: 0;
   transition: opacity .2s ease;
 }
@@ -831,11 +842,12 @@ body.modal-open { overflow: hidden; }
 }
 .page-orn { color: var(--ink-3); font-size: 13px; text-align: center; }
 .page-shade {
-  /* the cover's shadow, sweeping across the page as it turns */
+  /* the shadow the open cover leaves near the spine */
   position: absolute; inset: 1.5% 0 1.5% 0; pointer-events: none; opacity: 0;
   border-radius: 2px 6px 6px 2px;
-  transform: translateZ(1.3px);
+  transform: translateZ(var(--z));
   background: linear-gradient(90deg, rgba(30, 18, 6, .38), rgba(30, 18, 6, .12) 45%, rgba(30, 18, 6, 0) 85%);
+  transition: opacity .3s ease;
 }
 
 /* Loose leaves: thin sheets of paper that follow the cover a beat behind. */
@@ -845,16 +857,17 @@ body.modal-open { overflow: hidden; }
   transform-origin: left center;
   background: linear-gradient(90deg, rgba(0,0,0,.10), rgba(0,0,0,0) 18%, var(--leaf-shine) 60%, rgba(0,0,0,.04)), var(--paper);
   box-shadow: inset -1px 0 0 var(--rule);
-  transform: translateZ(.5px);
+  transform: translateZ(var(--z)) rotateY(0);
+  transition: transform .6s var(--ease);
 }
-.leaf-2 { transform: translateZ(1px); inset: 2.5% 2px 2.5% 0; }
+.leaf-2 { inset: 2.5% 2px 2.5% 0; }
 
 .book-cover {
   position: absolute; inset: 0; z-index: 2;
   transform-origin: left center;
   transform-style: preserve-3d;
-  transform: translateZ(1.5px);
-  transition: transform var(--close-time) var(--open-ease) .1s; /* leaves close first, then the cover */
+  transform: translateZ(var(--z)) rotateY(0);
+  transition: transform var(--close-time) var(--open-ease) .08s; /* leaves settle first, then the cover */
 }
 .book-cover .cover { height: 100%; backface-visibility: hidden; transition: box-shadow .6s var(--ease); }
 .cover-sheen {
@@ -862,6 +875,7 @@ body.modal-open { overflow: hidden; }
   position: absolute; inset: 0; border-radius: 3px 8px 8px 3px; pointer-events: none;
   backface-visibility: hidden; opacity: 0;
   background: linear-gradient(105deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.45) 55%, rgba(255,255,255,0) 80%);
+  transition: opacity .2s ease;
 }
 .cover-inside {
   /* the inner face of the front cover: a patterned endpaper */
@@ -877,45 +891,72 @@ body.modal-open { overflow: hidden; }
 }
 .shelf-item .badge { transition: opacity .3s, transform .3s var(--ease); }
 
-@keyframes cover-shade { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: .22; } }
-/* A loose leaf is pulled up by the cover, hesitates, and falls back onto the pages. */
-@keyframes leaf-1 {
-  0% { transform: translateZ(.5px) rotateY(0); }
-  45% { transform: translateZ(.5px) rotateY(-64deg); }
-  75% { transform: translateZ(.5px) rotateY(-12deg); }
-  88% { transform: translateZ(.5px) rotateY(-5deg); }
-  100% { transform: translateZ(.5px) rotateY(0); }
+/* The open state. `.is-opening` is set by a click, so it also works without hover. */
+:is(.can-hover .shelf-item:hover, .shelf-item.is-opening, .shelf-item:has(.book:focus-visible)) .book-3d {
+  transform: translateY(-10px) translateX(14%);
+  transition: transform .55s var(--ease) .08s;
 }
-@keyframes leaf-2 {
-  0% { transform: translateZ(1px) rotateY(0); }
-  45% { transform: translateZ(1px) rotateY(-38deg); }
-  78% { transform: translateZ(1px) rotateY(-6deg); }
-  100% { transform: translateZ(1px) rotateY(0); }
+:is(.can-hover .shelf-item:hover, .shelf-item.is-opening, .shelf-item:has(.book:focus-visible)) .book-cover {
+  transform: translateZ(var(--z)) rotateY(-128deg);
+  transition: transform var(--open-time) var(--open-ease) .12s;
 }
-@keyframes cover-sheen { 0% { opacity: 0; } 35% { opacity: 1; } 70%, 100% { opacity: 0; } }
+/* The leaves end almost flat; the wildly overshooting curve is what lifts them
+   with the cover (~60° and ~40°) before they drop back onto the pages. */
+:is(.can-hover .shelf-item:hover, .shelf-item.is-opening, .shelf-item:has(.book:focus-visible)) .leaf-1 {
+  transform: translateZ(var(--z)) rotateY(-4deg);
+  transition: transform 1.25s cubic-bezier(.3, 33, .55, 1) .2s;
+}
+:is(.can-hover .shelf-item:hover, .shelf-item.is-opening, .shelf-item:has(.book:focus-visible)) .leaf-2 {
+  transform: translateZ(var(--z)) rotateY(-2deg);
+  transition: transform 1.15s cubic-bezier(.3, 44, .55, 1) .3s;
+}
+:is(.can-hover .shelf-item:hover, .shelf-item.is-opening, .shelf-item:has(.book:focus-visible)) .page-shade {
+  opacity: .25;
+  transition: opacity 1s ease .35s;
+}
+:is(.can-hover .shelf-item:hover, .shelf-item.is-opening, .shelf-item:has(.book:focus-visible)) .cover-sheen {
+  /* overshoot again: rises to a glint and fades back to (almost) nothing */
+  opacity: .02;
+  transition: opacity .8s cubic-bezier(.2, 40, .5, 1) .12s;
+}
+:is(.can-hover .shelf-item:hover, .shelf-item.is-opening, .shelf-item:has(.book:focus-visible)) .page {
+  opacity: 1;
+  transition: opacity .55s ease .95s; /* once the leaves have settled */
+}
+:is(.can-hover .shelf-item:hover, .shelf-item.is-opening, .shelf-item:has(.book:focus-visible)) .book-cover .cover { box-shadow: none; }
+:is(.can-hover .shelf-item:hover, .shelf-item.is-opening, .shelf-item:has(.book:focus-visible)) .book::after { opacity: .5; transform: scaleX(.9); }
+:is(.can-hover .shelf-item:hover, .shelf-item.is-opening, .shelf-item:has(.book:focus-visible)) .badge { opacity: 0; transform: scale(.6); }
+.can-hover .shelf-item:hover .shelf-label .card-title { color: var(--accent); }
+/* Clicking: the cover swings all the way open, quickly, before the page takes over. */
+.shelf-item.is-opening .book-cover {
+  transform: translateZ(var(--z)) rotateY(-165deg);
+  transition: transform .5s cubic-bezier(.3, .1, .2, 1);
+}
+.shelf-item.is-opening .page { opacity: 1; transition: opacity .3s ease .15s; }
+.shelf-item.is-opening :is(.leaf-1, .leaf-2) { transition-duration: .7s; transition-delay: .05s; }
 
-@media (hover: hover) {
-  .book:is(:hover, :focus-visible) .book-3d {
-    transform: translateY(-10px) translateX(14%);
-    transition: transform .55s var(--ease) .08s;
-  }
-  .book:is(:hover, :focus-visible) .book-cover {
-    transform: translateZ(1.5px) rotateY(-128deg);
-    transition: transform var(--open-time) var(--open-ease) .12s;
-  }
-  .book:is(:hover, :focus-visible) .leaf-1 { animation: leaf-1 1.15s cubic-bezier(.4, 0, .3, 1) .2s both; }
-  .book:is(:hover, :focus-visible) .leaf-2 { animation: leaf-2 1.05s cubic-bezier(.4, 0, .3, 1) .3s both; }
-  .book:is(:hover, :focus-visible) .page-shade { animation: cover-shade calc(var(--open-time) + .3s) ease-out .12s both; }
-  .book:is(:hover, :focus-visible) .cover-sheen { animation: cover-sheen .8s ease-out .12s both; }
-  .book:is(:hover, :focus-visible) .page {
-    opacity: 1;
-    transition: opacity .55s ease 1.05s; /* once the leaves have settled */
-  }
-  .book:hover .book-cover .cover { box-shadow: none; }
-  .book:hover::after { opacity: .5; transform: scaleX(.9); }
-  .book:is(:hover, :focus-visible) .badge { opacity: 0; transform: scale(.6); }
-  .shelf-item:hover .shelf-label .card-title { color: var(--accent); }
+/* ───────── Page transitions (View Transitions API) ─────────
+   The open book's page grows into the book page while its cover flies into place;
+   going back, the cover flies home to its shelf. */
+::view-transition-group(book-paper),
+::view-transition-group(book-cover) {
+  animation-duration: .75s;
+  animation-timing-function: cubic-bezier(.5, 0, .15, 1);
 }
+::view-transition-old(book-paper) { animation: vt-paper-out .42s ease both; }
+::view-transition-new(book-paper) { animation: vt-fade-in .45s ease .3s both; }
+::view-transition-old(book-cover),
+::view-transition-new(book-cover) { animation-duration: .6s; height: 100%; object-fit: cover; }
+::view-transition-old(root) { animation: vt-fade-out .35s ease both; }
+::view-transition-new(root) { animation: vt-fade-in .5s ease .2s both; }
+@keyframes vt-fade-in { from { opacity: 0; } }
+.vt-running .fade-in { animation: none; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-paper-out { 0%, 35% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
 @media (max-width: 600px) {
   .shelf { --gap: 18px; --head: 18px; padding: var(--head) 10px 0; }
   .shelf-label .card-title { font-size: 14px; }

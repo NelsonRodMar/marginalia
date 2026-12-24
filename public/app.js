@@ -194,6 +194,7 @@ function parseRoute() {
 function render({ keepScroll = false } = {}) {
   const { parts, params } = parseRoute();
   const view = parts[0] || 'library';
+  state.view = { view, id: parts[1] };
   document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === view));
   document.body.classList.toggle('setup-mode', state.setup);
   if (view === 'settings' || state.setup) {
@@ -282,7 +283,7 @@ function pageExcerpt(book) {
 
 function shelfBookHTML(book, i) {
   const notes = book.highlights.filter((h) => h.note).length;
-  return `<div class="shelf-item" style="--i:${i}">
+  return `<div class="shelf-item" data-book="${book.id}" style="--i:${i}">
       <a class="book" href="#/book/${book.id}" aria-label="${esc(book.title)} — ${plural(book.count, 'highlight')}">
         <div class="book-3d">
           <div class="book-pages" aria-hidden="true"></div>
@@ -581,7 +582,7 @@ function renderBook(id, focusId) {
             Export</button>
         </div>
       </aside>
-      <section>
+      <section class="book-main">
         <div class="book-main-head">
           <div class="count">${plural(book.count, 'highlight')}${
             book.highlights.some((h) => h.note) ? `<em>${plural(book.highlights.filter((h) => h.note).length, 'note')}</em>` : ''
@@ -1002,8 +1003,83 @@ addEventListener('scroll', () => topbar.classList.toggle('scrolled', scrollY > 8
 
 addEventListener('hashchange', () => {
   document.title = 'Marginalia — your highlights';
+  const from = state.view || {};
+  const to = parseRoute().parts[0] || 'library';
+  if (from.view === 'library') libraryScroll = scrollY;
+  if (from.view === 'book' && to === 'library') return closeBook(from.id);
   render();
 });
+
+// ───────── Opening and closing a book ─────────
+// Clicking a book on the shelf swings its cover fully open, then (View Transitions
+// API) its page grows into the book page while the cover flies into place. Going
+// back, the cover flies home to its shelf. Without the API, navigation is instant.
+let libraryScroll = 0;
+const hoverQuery = matchMedia('(hover: hover)');
+const syncHover = () => document.documentElement.classList.toggle('can-hover', hoverQuery.matches);
+syncHover();
+hoverQuery.addEventListener('change', syncHover);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const canTransition = () => !!document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function nameForTransition(el, name) {
+  if (el) el.style.viewTransitionName = name;
+}
+function clearTransitionNames() {
+  document.querySelectorAll('[style*="view-transition-name"]').forEach((el) => (el.style.viewTransitionName = ''));
+  document.documentElement.classList.remove('vt-running');
+}
+function runTransition(update) {
+  document.documentElement.classList.add('vt-running');
+  const t = document.startViewTransition(update);
+  t.finished.finally(clearTransitionNames);
+  return t;
+}
+
+// When did the pointer arrive on a book? (to know whether it is already open)
+app.addEventListener('pointerover', (e) => {
+  const item = e.target.closest('.shelf-item');
+  if (item && !item.dataset.since) item.dataset.since = performance.now();
+});
+app.addEventListener('pointerout', (e) => {
+  const item = e.target.closest('.shelf-item');
+  if (item && !item.contains(e.relatedTarget)) delete item.dataset.since;
+});
+
+app.addEventListener('click', async (e) => {
+  const link = e.target.closest('.shelf-item a');
+  if (!link || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !canTransition()) return;
+  e.preventDefault();
+  const item = link.closest('.shelf-item');
+  if (item.classList.contains('is-opening')) return;
+  const alreadyOpen = performance.now() - Number(item.dataset.since || Infinity) > 1300;
+  item.classList.add('is-opening');
+  await sleep(alreadyOpen ? 280 : 620);
+
+  libraryScroll = scrollY;
+  nameForTransition(item.querySelector('.page'), 'book-paper');
+  nameForTransition(item.querySelector('.book-cover .cover'), 'book-cover');
+  runTransition(() => {
+    history.pushState(null, '', link.getAttribute('href'));
+    document.title = 'Marginalia — your highlights';
+    render();
+    nameForTransition(app.querySelector('.book-main'), 'book-paper');
+    nameForTransition(app.querySelector('.book-aside .cover'), 'book-cover');
+  });
+});
+
+function closeBook(id) {
+  const back = () => {
+    render({ keepScroll: true });
+    scrollTo({ top: libraryScroll, behavior: 'instant' });
+  };
+  if (!canTransition()) return back();
+  nameForTransition(app.querySelector('.book-aside .cover'), 'book-cover');
+  runTransition(() => {
+    back();
+    nameForTransition(app.querySelector(`.shelf-item[data-book="${CSS.escape(id)}"] .book-cover .cover`), 'book-cover');
+  });
+}
 
 // ───────── Boot ─────────
 (async () => {
