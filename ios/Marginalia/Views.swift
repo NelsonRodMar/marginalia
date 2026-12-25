@@ -227,6 +227,7 @@ struct BookView: View {
     var focus: String?
     @State private var veiled: Bool
     @State private var coverFrame: CGRect?
+    @State private var pull: CGFloat = 0 // how far the edge swipe has pulled the page
     @EnvironmentObject private var flight: CoverFlight
     @Environment(\.bookOpener) private var opener
 
@@ -301,8 +302,32 @@ struct BookView: View {
                 if let focus { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { withAnimation { proxy.scrollTo(focus, anchor: .center) } } }
             }
             .sheet(item: $sharing) { pick in ShareSheet(pick: pick) }
-            // Our own back button, so the cover can fly home; swiping back still works
-            // (see the UINavigationController extension below) with the usual slide.
+            // Our own back button and edge swipe (the system ones can't be intercepted),
+            // so going back always flies the cover home to its shelf.
+            .offset(x: pull)
+            .overlay(alignment: .leading) {
+                Color.clear
+                    .frame(width: 24)
+                    .contentShape(Rectangle())
+                    .gesture(
+                        DragGesture(minimumDistance: 8, coordinateSpace: .global)
+                            .onChanged { v in
+                                // only a sideways pull: a vertical scroll that starts at the edge is left alone
+                                guard abs(v.translation.width) > abs(v.translation.height) else { return }
+                                pull = max(0, v.translation.width) * 0.35
+                            }
+                            .onEnded { v in
+                                let sideways = abs(v.translation.width) > abs(v.translation.height)
+                                if sideways, v.translation.width > 70 || v.predictedEndTranslation.width > 180 {
+                                    opener.close(book.id, coverFrame)
+                                    pull = 0
+                                } else {
+                                    withAnimation(.spring(duration: 0.3)) { pull = 0 }
+                                }
+                            }
+                    )
+                    .ignoresSafeArea()
+            }
             .navigationBarBackButtonHidden(true)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -446,14 +471,3 @@ struct SettingsView: View {
     }
 }
 
-// Hiding the system back button also disables the swipe-from-the-edge gesture; keep it.
-extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
-    override open func viewDidLoad() {
-        super.viewDidLoad()
-        interactivePopGestureRecognizer?.delegate = self
-    }
-
-    public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        viewControllers.count > 1
-    }
-}
