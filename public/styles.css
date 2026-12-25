@@ -258,15 +258,31 @@ main {
 }
 .card:hover .cover { transform: rotateY(-10deg) translateX(2px); box-shadow: var(--shadow-lg); }
 .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.badge {
-  position: absolute; right: -8px; top: -8px; z-index: 2;
-  min-width: 28px; height: 28px; padding: 0 8px;
-  display: grid; place-items: center;
-  border-radius: 999px;
-  background: var(--accent); color: #fff;
-  font-size: 12px; font-weight: 700;
-  box-shadow: 0 4px 10px -2px rgba(0,0,0,.3);
+/* Bookmark ribbon: comes out from between the pages at the top (the darker strip is
+   the part in the shadow of the top edge) and hangs over the cover, notched tail. */
+.ribbon {
+  --rw: 22px;
+  position: absolute; top: -5px; right: 13%; z-index: 3;
+  width: var(--rw); height: calc(var(--rw) * 1.9);
+  filter: drop-shadow(0 2px 1.5px rgba(30, 18, 6, .4));
+  pointer-events: none;
 }
+.ribbon::before {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,.38) 0 5px, rgba(255,255,255,.16) 5px 6px, transparent 9px),
+    linear-gradient(90deg, rgba(0,0,0,.2), rgba(255,255,255,.14) 45%, rgba(0,0,0,.14)),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 1px, transparent 1px 3px),
+    var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+.ribbon span {
+  position: relative; display: block; padding-top: 9px; text-align: center;
+  color: #fff; font: 700 11px/1 var(--sans); letter-spacing: -.02em;
+  text-shadow: 0 1px 1px rgba(0,0,0,.25);
+}
+.search-books .ribbon { --rw: 16px; }
+.search-books .ribbon span { font-size: 9px; padding-top: 7px; }
 .card-title {
   font-family: var(--serif); font-size: 16px; line-height: 1.25; font-weight: 600;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -803,13 +819,11 @@ body.modal-open { overflow: hidden; }
   transition: transform .5s var(--ease);
 }
 .book-cover .cover { height: 100%; transition: box-shadow .5s var(--ease); }
-.shelf-item .badge { transition: opacity .25s, transform .3s var(--ease); }
 
 :is(.can-hover .shelf-item:hover, .shelf-item:has(.book:focus-visible)) .book-3d { transform: translateY(-8px); }
 :is(.can-hover .shelf-item:hover, .shelf-item:has(.book:focus-visible)) .book-cover { transform: translateZ(1px) rotateY(-32deg); }
 :is(.can-hover .shelf-item:hover, .shelf-item:has(.book:focus-visible)) .book-cover .cover { box-shadow: 14px 10px 24px -10px rgba(30, 18, 6, .45); }
 :is(.can-hover .shelf-item:hover, .shelf-item:has(.book:focus-visible)) .book::after { opacity: .55; transform: scaleX(.92); }
-:is(.can-hover .shelf-item:hover, .shelf-item:has(.book:focus-visible)) .badge { opacity: 0; transform: scale(.7); }
 .can-hover .shelf-item:hover .shelf-label .card-title { color: var(--accent); }
 
 /* ───────── Page transitions (View Transitions API) ─────────
@@ -832,4 +846,6 @@ body.modal-open { overflow: hidden; }
   .shelf { --gap: 18px; --head: 18px; padding: var(--head) 10px 0; }
   .shelf-label .card-title { font-size: 14px; }
   .bookcase { gap: 24px; }
+  .shelf .ribbon { --rw: 18px; }
+  .shelf .ribbon span { font-size: 10px; padding-top: 8px; }
 }

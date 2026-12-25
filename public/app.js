@@ -251,9 +251,14 @@ function sortBooks(books) {
   }
 }
 
+// A silk bookmark ribbon tucked into the top of the book, showing how many passages are marked.
+function ribbonHTML(count) {
+  return `<span class="ribbon" title="${plural(count, 'highlight')}"><span>${count}</span></span>`;
+}
+
 function cardHTML(book) {
   return `<a class="card" href="#/book/${book.id}">
-      <div class="cover-wrap">${coverHTML(book)}<span class="badge" title="${plural(book.count, 'highlight')}">${book.count}</span></div>
+      <div class="cover-wrap">${coverHTML(book)}${ribbonHTML(book.count)}</div>
       <div>
         <div class="card-title">${esc(book.title)}</div>
         <div class="card-author">${esc(book.authors.join(', '))}</div>
@@ -277,9 +282,8 @@ function shelfBookHTML(book, i) {
       <a class="book" href="#/book/${book.id}" aria-label="${esc(book.title)} — ${plural(book.count, 'highlight')}">
         <div class="book-3d">
           <div class="book-pages" aria-hidden="true"></div>
-          <div class="book-cover">${coverHTML(book)}</div>
+          <div class="book-cover">${coverHTML(book)}${ribbonHTML(book.count)}</div>
         </div>
-        <span class="badge" title="${plural(book.count, 'highlight')}">${book.count}</span>
       </a>
       <a class="shelf-label" href="#/book/${book.id}" tabindex="-1">
         <span class="card-title">${esc(book.title)}</span>

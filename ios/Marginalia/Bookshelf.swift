@@ -3,9 +3,11 @@
 
 import SwiftUI
 
-/// How the shelf asks RootView to show a book.
+/// How the shelf asks RootView to show a book, and the book page to go back to the
+/// shelf (with where its cover currently is, for the flight home).
 struct BookOpener {
     var open: (String) -> Void = { _ in }
+    var close: (String, CGRect?) -> Void = { _, _ in }
 }
 
 extension EnvironmentValues {
@@ -83,7 +85,9 @@ private struct ShelfRow: View {
         }
         #if DEBUG
         .task {
-            guard let id = DebugSupport.tapBook, let book = books.first(where: { $0.id == id }) else { return }
+            guard let id = DebugSupport.tapBook, !DebugSupport.didTapBook,
+                  let book = books.first(where: { $0.id == id }) else { return }
+            DebugSupport.didTapBook = true
             try? await Task.sleep(for: .seconds(2.5))
             open(book)
         }
@@ -113,14 +117,17 @@ private struct ShelfBook: View {
                                startPoint: .leading, endPoint: .trailing)
                     .frame(width: 10)
             }
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { flight.sources[book.id] = $0 }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                flight.sources[book.id] = $0
+                flight.land(book.id, at: $0, onShelf: true)
+            }
+            // Hidden while its cover is flying back to this spot; the copy in flight is
+            // swapped for it in place, then the bookmark fades back in.
+            .opacity(flight.hides(book.id) ? 0 : 1)
             .overlay(alignment: .topTrailing) {
-                Text("\(book.highlights.count)")
-                    .font(.caption2.weight(.bold)).foregroundStyle(.white)
-                    .padding(.horizontal, 6).frame(minWidth: 22, minHeight: 22)
-                    .background(Color.accent, in: Capsule())
-                    .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
-                    .offset(x: 6, y: -6)
+                BookmarkRibbon(count: book.highlights.count).padding(.trailing, 12).offset(y: -4)
+                    .opacity(flight.hides(book.id) ? 0 : 1)
+                    .animation(.easeOut(duration: 0.3), value: flight.hides(book.id))
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
@@ -164,50 +171,67 @@ private struct Plank: View {
     }
 }
 
-/// Flies a book's cover from its spot on the shelf to its place on the book page,
-/// like the website: the book page appears (without the usual slide) and fades in
-/// underneath while a copy of the cover travels; the real cover takes over on landing.
+/// Flies a book's cover between its spot on the shelf and its place on the book page,
+/// like the website. Opening: the book page appears (without the usual slide) and fades
+/// in underneath while a copy of the cover travels; the real cover takes over on
+/// landing. Going back: the page closes, a paper veil fades off the library, and the
+/// cover flies home to its shelf.
 @MainActor
 final class CoverFlight: ObservableObject {
     struct Flight {
         let book: Book
         var rect: CGRect
-        var landing = false
+        let returning: Bool
     }
 
     @Published private(set) var flight: Flight?
+    /// Opacity of the paper veil over the library while a cover flies back.
+    @Published private(set) var veil: Double = 0
     /// Where each cover currently is on screen (global coordinates). Not published:
     /// it changes on every scroll and nothing needs to redraw for it.
     var sources: [String: CGRect] = [:]
+    private var landingID = 0
+
+    private var duration: Double {
+        var d = 0.55
+        #if DEBUG
+        d *= DebugSupport.slowMotion
+        #endif
+        return d
+    }
 
     func start(_ book: Book) -> Bool {
         guard let from = sources[book.id], from.width > 0 else { return false }
-        flight = Flight(book: book, rect: from)
+        flight = Flight(book: book, rect: from, returning: false)
         return true
     }
 
-    /// Called with every measurement of the destination cover. The first layout pass
-    /// can report a bogus position, so off-screen rects are ignored, and a later
-    /// measurement re-targets the flight (SwiftUI blends the springs smoothly).
-    func land(_ id: String, at rect: CGRect) {
-        guard var f = flight, f.book.id == id, rect.width > 0, rect.minX >= 0, rect.minY >= 0,
-              rect != f.rect else { return }
-        f.landing = true
+    func startReturn(_ book: Book, from: CGRect) -> Bool {
+        guard from.width > 0, sources[book.id] != nil else { return false }
+        flight = Flight(book: book, rect: from, returning: true)
+        veil = 1
+        let fade = duration * 0.7
+        DispatchQueue.main.async { withAnimation(.easeOut(duration: fade)) { self.veil = 0 } }
+        return true
+    }
+
+    /// Called with every measurement of the destination cover (the book page's when
+    /// opening, the shelf's when going back). The first layout pass can report a bogus
+    /// position, so off-screen rects are ignored, and a later measurement re-targets
+    /// the flight (SwiftUI blends the springs smoothly).
+    func land(_ id: String, at rect: CGRect, onShelf: Bool) {
+        guard var f = flight, f.book.id == id, f.returning == onShelf,
+              rect.width > 0, rect.minX >= 0, rect.minY >= 0, rect != f.rect else { return }
         f.rect = rect
-        var duration = 0.55
-        #if DEBUG
-        duration *= DebugSupport.slowMotion
-        #endif
-        withAnimation(.spring(duration: duration, bounce: 0.1)) { flight = f }
+        let d = duration
+        withAnimation(.spring(duration: d, bounce: 0.1)) { flight = f }
         landingID += 1
         let token = landingID
         Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(duration + 0.05))
+            try? await Task.sleep(for: .seconds(d + 0.05))
             if self?.landingID == token { self?.flight = nil }
         }
     }
-
-    private var landingID = 0
 
     func hides(_ id: String) -> Bool { flight?.book.id == id }
 }
@@ -218,6 +242,7 @@ struct CoverFlightOverlay: View {
 
     var body: some View {
         GeometryReader { geo in
+            Color.paper.opacity(flight.veil)
             if let f = flight.flight {
                 let origin = geo.frame(in: .global).origin
                 CoverView(book: f.book, image: CoverLoader.image(for: f.book, maxPixel: 420))

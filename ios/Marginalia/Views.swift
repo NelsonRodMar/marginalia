@@ -37,6 +37,16 @@ struct RootView: View {
             var t = Transaction()
             t.disablesAnimations = true
             withTransaction(t) { path.append(id) }
+        } close: { id, from in
+            guard !path.isEmpty else { return }
+            guard !reduceMotion, let book = store.book(id: id), let from, flight.startReturn(book, from: from) else {
+                path.removeLast()
+                return
+            }
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) { path.removeLast() }
+            if let shelf = flight.sources[id] { flight.land(id, at: shelf, onShelf: true) }
         })
         #if DEBUG
         .task { if let id = DebugSupport.openBook { path = [id] } }
@@ -216,7 +226,9 @@ struct BookView: View {
     let book: Book
     var focus: String?
     @State private var veiled: Bool
+    @State private var coverFrame: CGRect?
     @EnvironmentObject private var flight: CoverFlight
+    @Environment(\.bookOpener) private var opener
 
     init(book: Book, focus: String? = nil, arriving: Bool = false) {
         self.book = book
@@ -279,6 +291,9 @@ struct BookView: View {
                     withAnimation(.easeOut(duration: fade).delay(0.05)) { veiled = false }
                 }
                 #if DEBUG
+                if DebugSupport.tapBack {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) { opener.close(book.id, coverFrame) }
+                }
                 if let id = DebugSupport.shareHighlight, let h = book.highlights.first(where: { $0.id == id }) {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { sharing = Pick(book: book, highlight: h) }
                 }
@@ -286,6 +301,17 @@ struct BookView: View {
                 if let focus { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { withAnimation { proxy.scrollTo(focus, anchor: .center) } } }
             }
             .sheet(item: $sharing) { pick in ShareSheet(pick: pick) }
+            // Our own back button, so the cover can fly home; swiping back still works
+            // (see the UINavigationController extension below) with the usual slide.
+            .navigationBarBackButtonHidden(true)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { opener.close(book.id, coverFrame) } label: {
+                        Image(systemName: "chevron.left").fontWeight(.semibold)
+                    }
+                    .accessibilityLabel("Library")
+                }
+            }
         }
     }
 
@@ -294,7 +320,10 @@ struct BookView: View {
             CoverView(book: book, image: CoverLoader.image(for: book, maxPixel: 400)).frame(width: 86)
                 // While the shelf's cover flies here, this one waits hidden, then takes over.
                 .opacity(flight.hides(book.id) ? 0 : 1)
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { flight.land(book.id, at: $0) }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                    coverFrame = $0
+                    flight.land(book.id, at: $0, onShelf: false)
+                }
             VStack(alignment: .leading, spacing: 6) {
                 Text(book.title).font(.bookTitle(22)).foregroundStyle(Color.ink)
                 Text(book.authorLine).foregroundStyle(Color.inkSoft)
@@ -414,5 +443,17 @@ struct SettingsView: View {
                 if case .success(let url) = result { Task { await store.connect(url) } }
             }
         }
+    }
+}
+
+// Hiding the system back button also disables the swipe-from-the-edge gesture; keep it.
+extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        interactivePopGestureRecognizer?.delegate = self
+    }
+
+    public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        viewControllers.count > 1
     }
 }

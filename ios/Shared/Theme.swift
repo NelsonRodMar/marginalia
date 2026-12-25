@@ -115,3 +115,49 @@ extension Color {
     static let woodFront = Color(light: 0xB07F4F, dark: 0x543A26)
     static let woodFrontDeep = Color(light: 0x8D5F35, dark: 0x3A281A)
 }
+
+/// A silk bookmark ribbon tucked into the top of a book, showing how many passages are
+/// marked (same design as the website): it comes out from between the pages (the darker
+/// strip is in the shadow of the top edge) and hangs over the cover with a notched tail.
+struct BookmarkRibbon: View {
+    let count: Int
+    var width: CGFloat = 20
+
+    var body: some View {
+        RibbonShape()
+            .fill(Color.accent)
+            .overlay {
+                LinearGradient(colors: [.black.opacity(0.2), .white.opacity(0.14), .black.opacity(0.14)],
+                               startPoint: .leading, endPoint: .trailing)
+                    .clipShape(RibbonShape())
+            }
+            .overlay(alignment: .top) {
+                Rectangle().fill(.black.opacity(0.38)).frame(height: 4)
+            }
+            .overlay(alignment: .top) {
+                Text("\(count)")
+                    .font(.system(size: width * 0.5, weight: .bold))
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.25), radius: 0.5, y: 0.5)
+                    .padding(.top, width * 0.38)
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+            }
+            .frame(width: width, height: width * 1.9)
+            .shadow(color: Color(red: 0.12, green: 0.07, blue: 0.02).opacity(0.4), radius: 1.2, y: 1.5)
+            .accessibilityLabel("\(count) highlights")
+    }
+}
+
+private struct RibbonShape: Shape {
+    func path(in r: CGRect) -> Path {
+        Path { p in
+            p.move(to: CGPoint(x: r.minX, y: r.minY))
+            p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+            p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+            p.addLine(to: CGPoint(x: r.midX, y: r.minY + r.height * 0.78))
+            p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+            p.closeSubpath()
+        }
+    }
+}
