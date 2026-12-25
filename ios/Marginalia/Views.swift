@@ -5,6 +5,8 @@ struct RootView: View {
     @EnvironmentObject private var store: LibraryStore
     @State private var path: [String] = [] // book ids
     @State private var focus: String?      // highlight id to scroll to
+    @StateObject private var flight = CoverFlight()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -17,12 +19,35 @@ struct RootView: View {
             }
             .navigationDestination(for: String.self) { id in
                 if let book = store.book(id: id) {
-                    BookView(book: book, focus: focus)
+                    BookView(book: book, focus: focus, arriving: flight.hides(id))
                 } else {
                     ContentUnavailableView("Book not found", systemImage: "book.closed")
                 }
             }
         }
+        .overlay { CoverFlightOverlay() }
+        .environmentObject(flight)
+        .environment(\.bookOpener, BookOpener { id in
+            focus = nil
+            guard !reduceMotion, let book = store.book(id: id), flight.start(book) else {
+                path.append(id)
+                return
+            }
+            // No slide: the book page fades in under the flying cover instead.
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) { path.append(id) }
+        } close: { id, from in
+            guard !path.isEmpty else { return }
+            guard !reduceMotion, let book = store.book(id: id), let from, flight.startReturn(book, from: from) else {
+                path.removeLast()
+                return
+            }
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) { path.removeLast() }
+            if let shelf = flight.sources[id] { flight.land(id, at: shelf, onShelf: true) }
+        })
         #if DEBUG
         .task { if let id = DebugSupport.openBook { path = [id] } }
         #endif
@@ -107,30 +132,45 @@ struct LibraryView: View {
     }
 
     var body: some View {
-        List {
-            if query.isEmpty, let today = DailyPick.pick(snapshot) {
-                Section {
-                    NavigationLink(value: today.book.id) { TodayCard(pick: today) }
-                        .listRowBackground(Color.paperRaised)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                if query.isEmpty, let today = DailyPick.pick(snapshot) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text("Today’s highlight").sectionHeader()
+                            Spacer()
+                            Button { sharing = today } label: { Image(systemName: "square.and.arrow.up") }
+                                .font(.subheadline)
+                                .accessibilityLabel("Share today’s highlight")
+                        }
+                        NavigationLink(value: today.book.id) {
+                            TodayCard(pick: today)
+                                .padding(.horizontal, 16).padding(.vertical, 6)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(Color.paperRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
                         .contextMenu { Button { sharing = today } label: { Label("Share as image…", systemImage: "photo") } }
-                } header: {
-                    HStack {
-                        Text("Today’s highlight")
-                        Spacer()
-                        Button { sharing = today } label: { Image(systemName: "square.and.arrow.up") }
-                            .font(.subheadline).textCase(nil)
+                    }
+                    .padding(.horizontal, 16)
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(query.isEmpty
+                         ? "\(snapshot.books.count) books · \(snapshot.highlightCount) highlights"
+                         : "\(books.count) of \(snapshot.books.count) books")
+                        .sectionHeader()
+                        .padding(.horizontal, 16)
+                    if books.isEmpty {
+                        ContentUnavailableView.search(text: query).padding(.top, 30)
+                    } else {
+                        Bookshelf(books: books)
                     }
                 }
             }
-            Section {
-                ForEach(books) { book in
-                    NavigationLink(value: book.id) { BookRow(book: book) }
-                }
-            } header: {
-                Text("\(snapshot.books.count) books · \(snapshot.highlightCount) highlights")
-            }
+            .padding(.top, 8)
+            .padding(.bottom, 30)
         }
-        .scrollContentBackground(.hidden)
         .background(Color.paper)
         .navigationTitle("Marginalia")
         .searchable(text: $query, prompt: "Books, authors, highlights")
@@ -151,6 +191,12 @@ struct LibraryView: View {
     }
 }
 
+private extension Text {
+    func sectionHeader() -> some View {
+        self.font(.footnote.weight(.semibold)).foregroundStyle(Color.inkSoft).textCase(.uppercase)
+    }
+}
+
 struct TodayCard: View {
     let pick: Pick
     var body: some View {
@@ -168,25 +214,6 @@ struct TodayCard: View {
     }
 }
 
-struct BookRow: View {
-    let book: Book
-    var body: some View {
-        HStack(spacing: 14) {
-            CoverView(book: book, image: CoverLoader.image(for: book, maxPixel: 180)).frame(width: 44)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(book.title).font(.bookTitle(16)).foregroundStyle(Color.ink).lineLimit(2)
-                Text(book.authorLine).font(.subheadline).foregroundStyle(Color.inkSoft).lineLimit(1)
-            }
-            Spacer()
-            Text("\(book.highlights.count)")
-                .font(.caption.weight(.semibold)).foregroundStyle(.white)
-                .padding(.horizontal, 7).padding(.vertical, 3)
-                .background(Color.accent, in: Capsule())
-        }
-        .padding(.vertical, 4)
-    }
-}
-
 // ───────── Book ─────────
 extension Pick: Identifiable { var id: String { highlight.id } }
 
@@ -198,6 +225,17 @@ enum BookOrder: String, CaseIterable, Identifiable {
 struct BookView: View {
     let book: Book
     var focus: String?
+    @State private var veiled: Bool
+    @State private var coverFrame: CGRect?
+    @State private var pull: CGFloat = 0 // how far the edge swipe has pulled the page
+    @EnvironmentObject private var flight: CoverFlight
+    @Environment(\.bookOpener) private var opener
+
+    init(book: Book, focus: String? = nil, arriving: Bool = false) {
+        self.book = book
+        self.focus = focus
+        _veiled = State(initialValue: arriving)
+    }
     @State private var order: BookOrder = .book
     @State private var query = ""
     @State private var sharing: Pick?
@@ -240,12 +278,23 @@ struct BookView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 30)
+                .opacity(veiled ? 0 : 1)
             }
             .background(Color.paper)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search this book")
             .onAppear {
+                if veiled {
+                    var fade = 0.4
+                    #if DEBUG
+                    fade *= DebugSupport.slowMotion
+                    #endif
+                    withAnimation(.easeOut(duration: fade).delay(0.05)) { veiled = false }
+                }
                 #if DEBUG
+                if DebugSupport.tapBack {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) { opener.close(book.id, coverFrame) }
+                }
                 if let id = DebugSupport.shareHighlight, let h = book.highlights.first(where: { $0.id == id }) {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { sharing = Pick(book: book, highlight: h) }
                 }
@@ -253,12 +302,53 @@ struct BookView: View {
                 if let focus { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { withAnimation { proxy.scrollTo(focus, anchor: .center) } } }
             }
             .sheet(item: $sharing) { pick in ShareSheet(pick: pick) }
+            // Our own back button and edge swipe (the system ones can't be intercepted),
+            // so going back always flies the cover home to its shelf.
+            .offset(x: pull)
+            .overlay(alignment: .leading) {
+                Color.clear
+                    .frame(width: 24)
+                    .contentShape(Rectangle())
+                    .gesture(
+                        DragGesture(minimumDistance: 8, coordinateSpace: .global)
+                            .onChanged { v in
+                                // only a sideways pull: a vertical scroll that starts at the edge is left alone
+                                guard abs(v.translation.width) > abs(v.translation.height) else { return }
+                                pull = max(0, v.translation.width) * 0.35
+                            }
+                            .onEnded { v in
+                                let sideways = abs(v.translation.width) > abs(v.translation.height)
+                                if sideways, v.translation.width > 70 || v.predictedEndTranslation.width > 180 {
+                                    opener.close(book.id, coverFrame)
+                                    pull = 0
+                                } else {
+                                    withAnimation(.spring(duration: 0.3)) { pull = 0 }
+                                }
+                            }
+                    )
+                    .ignoresSafeArea()
+            }
+            .navigationBarBackButtonHidden(true)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { opener.close(book.id, coverFrame) } label: {
+                        Image(systemName: "chevron.left").fontWeight(.semibold)
+                    }
+                    .accessibilityLabel("Library")
+                }
+            }
         }
     }
 
     private var header: some View {
         HStack(alignment: .top, spacing: 16) {
             CoverView(book: book, image: CoverLoader.image(for: book, maxPixel: 400)).frame(width: 86)
+                // While the shelf's cover flies here, this one waits hidden, then takes over.
+                .opacity(flight.hides(book.id) ? 0 : 1)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                    coverFrame = $0
+                    flight.land(book.id, at: $0, onShelf: false)
+                }
             VStack(alignment: .leading, spacing: 6) {
                 Text(book.title).font(.bookTitle(22)).foregroundStyle(Color.ink)
                 Text(book.authorLine).foregroundStyle(Color.inkSoft)
@@ -380,3 +470,4 @@ struct SettingsView: View {
         }
     }
 }
+

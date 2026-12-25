@@ -1,6 +1,6 @@
 # ❦ Marginalia for iPhone & iPad
 
-A small SwiftUI app with a **daily-highlight widget**: every day, a new passage from your library on your Home Screen or Lock Screen. You can also browse your books and highlights (in book order, by date, or only the ones with a note), search them, and **share a quote as an image card**:
+A small SwiftUI app with a **daily-highlight widget**: every day, a new passage from your library on your Home Screen or Lock Screen. It opens on a paper-coloured launch screen with the Marginalia fleuron (light and dark). You can also browse your books on wooden shelves, like on the website (tap a book and its cover flies to its place on the book's page, and home again when you go back), and their highlights (in book order, by date, or only the ones with a note), search them, and **share a quote as an image card**:
 - **Formats and styles:** the same as the website, Post 1:1, Story 9:16 and Wide 16:9, in Paper, Night, Cover or Terracotta, with or without your note.
 - **Translation:** *Language* translates the quote with Apple's **on-device** translator and uses the book's published title in that language from Wikidata. Translations are read-only, so what you share stays faithful to the book.
 - **Sharing:** *Share…* opens the iOS share sheet (Messages, Instagram, X, Photos…), or use *Copy image*.
@@ -10,7 +10,7 @@ Trimming is done on the Mac (the iPhone reads a copy); trimmed highlights come t
 It reads a **read-only snapshot** that Marginalia on your Mac writes to iCloud Drive. Your Calibre library stays on the Mac: Calibre warns against putting its library in a synced folder, so only the snapshot goes through iCloud.
 
 <p align="center">
-  <img src="../docs/screenshots/ios-library.jpg" width="23%" alt="Today's highlight and the library">
+  <img src="../docs/screenshots/ios-library.jpg" width="23%" alt="Today's highlight and the library on wooden shelves">
   <img src="../docs/screenshots/ios-book.jpg" width="23%" alt="A book page">
   <img src="../docs/screenshots/ios-share.jpg" width="23%" alt="Sharing a quote card">
   <img src="../docs/screenshots/ios-widgets.jpg" width="23%" alt="Widget sizes">

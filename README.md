@@ -4,11 +4,11 @@
 
 > 📱 **New: Marginalia for iOS.** A new highlight every day in a Home Screen or Lock Screen widget. You can also browse your library on your iPhone and share quote cards, with translation. Your Calibre library stays on your Mac: only a read-only copy goes through your own iCloud Drive. [Set it up →](ios/README.md)
 
-Marginalia reads your Calibre library and your Kindle's `My Clippings.txt` and shows your annotations as a library of covers. Each book has its own page of quotes, and there's also a reading journal and full-text search. When you plug in your Kindle and sync it with Calibre, new highlights appear on their own, without reloading the page.
+Marginalia reads your Calibre library and your Kindle's `My Clippings.txt` and shows your annotations as a bookcase: covers standing on wooden shelves. Each book has its own page of quotes, and there's also a reading journal and full-text search. When you plug in your Kindle and sync it with Calibre, new highlights appear on their own, without reloading the page.
 
 Everything runs on your computer. Nothing is uploaded, and there's no account. The optional iPhone app only reads a copy that your Mac writes to your own iCloud Drive.
 
-![The Marginalia library: a highlight shown at random, reading stats, and the cover grid of annotated books](docs/screenshots/library.jpg)
+![The Marginalia library: a highlight shown at random, reading stats, and annotated books on wooden shelves, with one book lifted under the mouse, its cover opening a crack](docs/screenshots/library.jpg)
 
 <table>
   <tr>
@@ -36,7 +36,7 @@ Everything runs on your computer. Nothing is uploaded, and there's no account. T
 </table>
 
 <p align="center">
-  <img src="docs/screenshots/ios-library.jpg" width="23%" alt="iPhone app: today's highlight and the library">
+  <img src="docs/screenshots/ios-library.jpg" width="23%" alt="iPhone app: today's highlight and the library on wooden shelves">
   <img src="docs/screenshots/ios-book.jpg" width="23%" alt="iPhone app: a book page with highlights and a note">
   <img src="docs/screenshots/ios-share.jpg" width="23%" alt="iPhone app: sharing a quote as an image card">
   <img src="docs/screenshots/ios-widgets.jpg" width="23%" alt="The daily-highlight widget in small, Lock Screen, medium and large sizes">
@@ -64,7 +64,7 @@ Everything runs on your computer. Nothing is uploaded, and there's no account. T
 
 ## Features
 
-- **Library:** a cover grid of every book you've annotated. Books with no annotations are hidden. Sort by most recent, most highlighted, title or author.
+- **Library:** every book you've annotated, cover-out on wooden shelves, with a silk bookmark ribbon showing how many passages you marked. Hover a book and it comes off the shelf a little, its cover opening a crack onto the edges of its pages. Click it and its cover flies to its place on the book's page; going back, it returns to its shelf, right where you left off (Chrome, Edge and Safari 18+; other browsers switch instantly). Books with no annotations are hidden. Sort by most recent, most highlighted, title or author.
 - **Random highlight:** the home page shows one of your highlights at random. Press ↻ to see another.
 - **Book pages:** quotes with their page, location and date, and your notes. Show them in book order or by date, filter within a book, copy one quote, or copy/export all of a book's highlights as Markdown (handy for Obsidian or Notion).
 - **Trim a highlight:** captured a bit more than you meant? Click **Trim** on a highlight, or **Trim the text** in the share window. Select the words you want to keep, press **Keep selection**, then save. A trim can only **remove** text, never add or change it; the server checks this too. The shorter version is used everywhere: on the page, in search, in Markdown exports and on share cards. It's marked *Trimmed*, and **Start over** brings back the full text. In the share window you can also trim just for one image without saving.
@@ -77,7 +77,7 @@ Everything runs on your computer. Nothing is uploaded, and there's no account. T
 - **Cleaned-up clippings:** when you extend a highlight, the Kindle saves it again as a new entry. Marginalia keeps only the final version and attaches each note to its highlight.
 - **Highlights from Calibre's viewer:** highlights you made in Calibre's own e-book viewer appear too.
 - **Light and dark themes**, and it works on mobile.
-- **iPhone & iPad app with a daily widget** *(first version)*: turn on **Sync to iPhone & iPad** in Settings. Marginalia then keeps a read-only copy of your highlights in iCloud Drive, and the iOS app in [`ios/`](ios/README.md) shows a new one every day on your Home Screen. You can also browse your books and share quote cards (with translation) from the iPhone. Calibre stays on your Mac.
+- **iPhone & iPad app with a daily widget** *(first version)*: turn on **Sync to iPhone & iPad** in Settings. Marginalia then keeps a read-only copy of your highlights in iCloud Drive, and the iOS app in [`ios/`](ios/README.md) shows a new one every day on your Home Screen. You can also browse your books on the same wooden shelves (tap one and its cover flies to its place on the book's page and back to its shelf, like on the website) and share quote cards (with translation) from the iPhone. Calibre stays on your Mac.
 
 ## Requirements
 

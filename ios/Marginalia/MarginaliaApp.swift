@@ -5,6 +5,7 @@ import WidgetKit
 struct MarginaliaApp: App {
     @StateObject private var store = LibraryStore()
     @Environment(\.scenePhase) private var scenePhase
+    @State private var splash = true
 
     var body: some Scene {
         WindowGroup {
@@ -22,6 +23,14 @@ struct MarginaliaApp: App {
                 .tint(.accent)
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { Task { await store.refresh() } }
+                }
+                .overlay {
+                    if splash {
+                        SplashView {
+                            withAnimation(.easeInOut(duration: 0.6)) { splash = false }
+                        }
+                        .transition(.opacity.combined(with: .scale(scale: 1.04)))
+                    }
                 }
         }
     }

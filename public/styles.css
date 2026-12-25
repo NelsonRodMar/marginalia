@@ -11,6 +11,10 @@
 }
 
 :root[data-theme="light"] {
+  --wood-top: #d9b386;
+  --wood-top-2: #c49766;
+  --wood-front: #b07f4f;
+  --wood-front-2: #8d5f35;
   --bg: #f5f0e6;
   --bg-2: #efe8da;
   --paper: #fbf8f1;
@@ -27,6 +31,10 @@
 }
 
 :root[data-theme="dark"] {
+  --wood-top: #75553b;
+  --wood-top-2: #5e4430;
+  --wood-front: #543a26;
+  --wood-front-2: #3a281a;
   --bg: #14120f;
   --bg-2: #1b1814;
   --paper: #201d18;
@@ -225,11 +233,6 @@ main {
 .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
 /* ───────── Book grid ───────── */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 40px 28px;
-}
 .card { display: flex; flex-direction: column; gap: 12px; cursor: pointer; }
 .card:focus-visible { outline: none; }
 .card:focus-visible .cover { box-shadow: 0 0 0 3px var(--accent), var(--shadow-lg); }
@@ -243,6 +246,7 @@ main {
   box-shadow: var(--shadow);
   transform-origin: left center;
   transition: transform .45s var(--ease), box-shadow .45s var(--ease);
+  container-type: inline-size;
 }
 .cover::after {
   /* spine & sheen */
@@ -254,15 +258,31 @@ main {
 }
 .card:hover .cover { transform: rotateY(-10deg) translateX(2px); box-shadow: var(--shadow-lg); }
 .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.badge {
-  position: absolute; right: -8px; top: -8px; z-index: 2;
-  min-width: 28px; height: 28px; padding: 0 8px;
-  display: grid; place-items: center;
-  border-radius: 999px;
-  background: var(--accent); color: #fff;
-  font-size: 12px; font-weight: 700;
-  box-shadow: 0 4px 10px -2px rgba(0,0,0,.3);
+/* Bookmark ribbon: comes out from between the pages at the top (the darker strip is
+   the part in the shadow of the top edge) and hangs over the cover, notched tail. */
+.ribbon {
+  --rw: 22px;
+  position: absolute; top: -5px; right: 13%; z-index: 3;
+  width: var(--rw); height: calc(var(--rw) * 1.9);
+  filter: drop-shadow(0 2px 1.5px rgba(30, 18, 6, .4));
+  pointer-events: none;
 }
+.ribbon::before {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,.38) 0 5px, rgba(255,255,255,.16) 5px 6px, transparent 9px),
+    linear-gradient(90deg, rgba(0,0,0,.2), rgba(255,255,255,.14) 45%, rgba(0,0,0,.14)),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 1px, transparent 1px 3px),
+    var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+.ribbon span {
+  position: relative; display: block; padding-top: 9px; text-align: center;
+  color: #fff; font: 700 11px/1 var(--sans); letter-spacing: -.02em;
+  text-shadow: 0 1px 1px rgba(0,0,0,.25);
+}
+.search-books .ribbon { --rw: 16px; }
+.search-books .ribbon span { font-size: 9px; padding-top: 7px; }
 .card-title {
   font-family: var(--serif); font-size: 16px; line-height: 1.25; font-weight: 600;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -284,7 +304,8 @@ main {
 .gen-cover .g-rule { width: 30%; height: 2px; background: currentColor; opacity: .6; }
 .gen-cover .g-title {
   font-family: var(--serif); font-weight: 600;
-  font-size: var(--fs, 17px); line-height: 1.12; letter-spacing: -.01em;
+  /* --fs is tuned for a 168px cover; shrink with smaller covers so words never split */
+  font-size: min(var(--fs, 17px), calc(var(--fsc, 10) * 1cqw)); line-height: 1.12; letter-spacing: -.01em;
   text-wrap: balance; overflow-wrap: break-word; hyphens: auto;
 }
 .gen-cover .g-author { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
@@ -648,7 +669,6 @@ body.modal-open { overflow: hidden; }
   .search { width: auto; flex: 1; }
   .search kbd { display: none; }
   main { padding: 0 16px 60px; }
-  .grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 30px 18px; }
   .stats { grid-template-columns: repeat(2, auto); }
   .hl { padding-left: 20px; }
   .hl-text { font-size: 17px; }
@@ -717,3 +737,115 @@ body.modal-open { overflow: hidden; }
 .export-details[hidden] { display: none; }
 .sub-label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
 .status code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; }
+
+/* ───────── Bookshelf ───────── */
+.bookcase { display: flex; flex-direction: column; gap: 30px; padding-top: 4px; }
+.shelf {
+  --gap: 28px;
+  --head: 26px;  /* room above the books, so a lifted book never clips */
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 0 var(--gap);
+  padding: var(--head) 22px 0;
+  align-items: start;
+}
+/* The plank: a top surface the books stand on, then its front edge. */
+.shelf::before {
+  --cover-h: calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols) * 1.5);
+  content: ""; position: absolute; left: 0; right: 0; z-index: 0;
+  top: calc(var(--head) + var(--cover-h) - 9px);
+  height: 30px;
+  border-radius: 3px;
+  background:
+    linear-gradient(180deg, var(--wood-top-2) 0, var(--wood-top) 12px, rgba(255,255,255,.18) 12px, var(--wood-front) 13px, var(--wood-front-2) 100%),
+    repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 37px, rgba(0,0,0,.05) 37px 39px, rgba(0,0,0,0) 39px 83px, rgba(255,255,255,.05) 83px 84px);
+  background-blend-mode: normal, multiply;
+  box-shadow: 0 14px 18px -10px rgba(40, 25, 10, .45), inset 0 -1px 0 rgba(0,0,0,.18);
+}
+/* Soft shadow the plank casts on the wall below it. */
+.shelf::after {
+  --cover-h: calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols) * 1.5);
+  content: ""; position: absolute; left: 6px; right: 6px; z-index: 0;
+  top: calc(var(--head) + var(--cover-h) + 21px); height: 20px;
+  background: radial-gradient(60% 100% at 50% 0, rgba(40, 25, 10, .16), transparent);
+  pointer-events: none;
+}
+.shelf-item {
+  position: relative; z-index: 1; min-width: 0;
+  display: flex; flex-direction: column;
+  animation: shelf-in .6s var(--ease) both;
+  animation-delay: calc(min(var(--i), 14) * 35ms);
+}
+@keyframes shelf-in { from { opacity: 0; transform: translateY(12px); } }
+.shelf-item:hover, .shelf-item:focus-within { z-index: 5; }
+.shelf-label { display: flex; flex-direction: column; margin-top: 30px; padding: 0 2px; }
+.shelf-label .card-title { font-size: 15px; }
+.shelf-label .card-author { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ───────── A book you can take off the shelf ─────────
+   Hover: the book lifts a little and its cover opens a crack, showing the edges of
+   its pages. One transition, no delays, so it reverses cleanly from any point.
+   The hover target is the whole shelf column, which never moves. */
+.book { display: block; position: relative; perspective: 1200px; perspective-origin: 0% 50%; }
+.book:focus-visible { outline: none; }
+.book:focus-visible .book-cover .cover { box-shadow: 0 0 0 3px var(--accent), var(--shadow-lg); }
+.book::after {
+  /* contact shadow on the plank */
+  content: ""; position: absolute; left: 4%; right: 2%; bottom: -3px; height: 8px; z-index: -1;
+  background: radial-gradient(closest-side, rgba(30, 18, 6, .45), transparent);
+  transition: opacity .5s var(--ease), transform .5s var(--ease);
+}
+.book-3d {
+  position: relative; aspect-ratio: 2 / 3;
+  transform-style: preserve-3d;
+  transition: transform .5s var(--ease);
+}
+.book-pages {
+  /* the block of pages behind the cover, with their edges on the right */
+  position: absolute; inset: 1.5% 0 1.5% 0;
+  border-radius: 2px 5px 5px 2px;
+  background:
+    repeating-linear-gradient(90deg, rgba(120, 100, 70, .16) 0 1px, transparent 1px 3px) right / 14% 100% no-repeat,
+    linear-gradient(90deg, rgba(0,0,0,.12), rgba(0,0,0,0) 30%),
+    var(--paper);
+  box-shadow: inset 0 0 0 1px var(--rule), var(--shadow);
+}
+.book-cover {
+  position: absolute; inset: 0;
+  transform-origin: left center;
+  transform: translateZ(1px);
+  transition: transform .5s var(--ease);
+}
+.book-cover .cover { height: 100%; transition: box-shadow .5s var(--ease); }
+
+:is(.can-hover .shelf-item:hover, .shelf-item:has(.book:focus-visible)) .book-3d { transform: translateY(-8px); }
+:is(.can-hover .shelf-item:hover, .shelf-item:has(.book:focus-visible)) .book-cover { transform: translateZ(1px) rotateY(-32deg); }
+:is(.can-hover .shelf-item:hover, .shelf-item:has(.book:focus-visible)) .book-cover .cover { box-shadow: 14px 10px 24px -10px rgba(30, 18, 6, .45); }
+:is(.can-hover .shelf-item:hover, .shelf-item:has(.book:focus-visible)) .book::after { opacity: .55; transform: scaleX(.92); }
+.can-hover .shelf-item:hover .shelf-label .card-title { color: var(--accent); }
+
+/* ───────── Page transitions (View Transitions API) ─────────
+   The cover flies between its shelf and the book page; the rest cross-fades. */
+::view-transition-group(book-cover) {
+  animation-duration: .55s;
+  animation-timing-function: cubic-bezier(.4, 0, .2, 1);
+}
+/* Only one cover in flight (the destination's), so there is no double image. */
+::view-transition-old(book-cover) { animation: none; opacity: 0; }
+::view-transition-new(book-cover) { animation: none; height: 100%; object-fit: cover; }
+::view-transition-old(root) { animation: vt-fade-out .25s ease both; }
+::view-transition-new(root) { animation: vt-fade-in .35s ease .1s both; }
+@keyframes vt-fade-in { from { opacity: 0; } }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+@media (max-width: 600px) {
+  .shelf { --gap: 18px; --head: 18px; padding: var(--head) 10px 0; }
+  .shelf-label .card-title { font-size: 14px; }
+  .bookcase { gap: 24px; }
+  .shelf .ribbon { --rw: 18px; }
+  .shelf .ribbon span { font-size: 10px; padding-top: 8px; }
+}
