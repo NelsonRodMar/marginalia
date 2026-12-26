@@ -15,9 +15,11 @@ import { exportSnapshot, validateExportDir, DEFAULT_EXPORT_DIR } from './lib/exp
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
-const DATA = path.join(ROOT, 'data');
+// Caches and trims. MARGINALIA_DATA_DIR points elsewhere (used by the smoke test).
+const DATA = process.env.MARGINALIA_DATA_DIR ? path.resolve(process.env.MARGINALIA_DATA_DIR) : path.join(ROOT, 'data');
 
-const configStore = createConfigStore(ROOT);
+// MARGINALIA_CONFIG_DIR keeps config.json elsewhere (the smoke test uses a blank one).
+const configStore = createConfigStore(process.env.MARGINALIA_CONFIG_DIR ? path.resolve(process.env.MARGINALIA_CONFIG_DIR) : ROOT);
 let config = configStore.load();
 const PORT = config.port;
 
