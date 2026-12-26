@@ -1,4 +1,4 @@
-# Claude reviews every pull request: does the code work, and does it do what the README
+# Claude reviews every pull request: does the code work, and does it do what the READMEs
 # says? It runs the checks, reads the diff against the README, posts one comment with its
 # findings (updated on every push), and fails this check if it finds a blocking problem.
 #
@@ -53,22 +53,24 @@ jobs:
             from being merged if it is broken or does not work as the README describes.
             The PR branch is checked out in the current directory.
 
-            About the project: a zero-dependency Node 24 server (server.js, lib/) with a
-            vanilla HTML/CSS/JS front end (public/) that shows a Calibre library's annotations
-            and Kindle highlights, plus an iPhone & iPad app with a widget (ios/, SwiftUI).
-            README.md describes the website, ios/README.md the app.
+            About the project: the website in web/ is a zero-dependency Node 24 server
+            (web/server.js, web/lib/) with a vanilla HTML/CSS/JS front end (web/public/) that
+            shows a Calibre library's annotations and Kindle highlights; the iPhone & iPad app
+            with a widget is in ios/ (SwiftUI). README.md is the overview, web/README.md
+            describes the website in detail and ios/README.md the app.
 
             1. Understand the change: `gh pr view`, `gh pr diff`, and `git diff BASE...HEAD`.
-               Read README.md and ios/README.md, and the files the PR touches in full.
+               Read README.md, web/README.md and ios/README.md, and the files the PR
+               touches in full.
             2. Run the checks and read their output:
                - `node --check` on every changed .js/.mjs file
-               - `node scripts/smoke-test.mjs` (starts the real server on the demo library
+               - `node web/scripts/smoke-test.mjs` (starts the real server on the demo library
                  and tests what the README promises; it must pass)
                You can't build the iOS app here (the "CI" workflow builds it on macOS);
                review Swift changes by reading them carefully.
             3. Review the change for:
                - bugs, crashes, regressions in existing features, broken edge cases
-               - behaviour that contradicts README.md / ios/README.md, or features the
+               - behaviour that contradicts README.md / web/README.md / ios/README.md, or features the
                  README promises that this change breaks
                - user-visible changes without a README update (the README must always
                  describe the current version, and its screenshots must come from the demo

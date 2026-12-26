@@ -15,6 +15,7 @@ export const DEFAULTS = {
   deeplKey: '',
   icloudExport: false,
   exportPath: '',
+  localName: true, // also announce http://marginalia.local:<port> on macOS (Bonjour)
 };
 
 export function createConfigStore(root) {

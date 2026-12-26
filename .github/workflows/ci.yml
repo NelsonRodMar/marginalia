@@ -25,9 +25,9 @@ jobs:
         with:
           node-version: 24
       - name: Syntax check
-        run: for f in server.js lib/*.js public/*.js scripts/*.mjs; do node --check "$f"; done
+        run: for f in web/server.js web/lib/*.js web/public/*.js web/scripts/*.mjs; do node --check "$f"; done
       - name: Smoke test on the demo library
-        run: node scripts/smoke-test.mjs
+        run: node web/scripts/smoke-test.mjs
 
   ios:
     name: iOS app and widget (build)

@@ -1,0 +1,13 @@
+{
+  "name": "marginalia",
+  "version": "1.0.0",
+  "description": "A beautiful local viewer for the Kindle & Calibre annotations in your Calibre library",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "dev": "node --no-warnings --watch server.js",
+    "test": "node scripts/smoke-test.mjs"
+  }
+}
