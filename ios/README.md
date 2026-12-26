@@ -58,14 +58,14 @@ If the widget can't, a paid Apple Developer Program membership fixes it. That's 
 | `Shared/SharedStore.swift` | Where the copy lives (the App Group, or the app's own container as a fallback) |
 | `Shared/DailyPick.swift` | Today's highlight: the same in the app and the widget, and every highlight comes up once before any repeats |
 | `Shared/WidgetViews.swift` | The widget's views: small, medium, large, extra large (iPad), and the Lock Screen's rectangular, circular and inline |
-| `MarginaliaWidget/` | The widget: one timeline entry per day for a week |
+| `MarginaliaWidget/` | The widget: one timeline entry per day for a week, reloaded every night |
 | `Marginalia/` | The app: onboarding, library, book pages, settings |
 | `Marginalia/ShareSheet.swift`, `ShareCard.swift` | The share window and the quote card (rendered with `ImageRenderer`) |
 | `Marginalia/Wikidata.swift` | Published titles in other languages (same matching as the website) |
 
 **Privacy:** translation runs on the iPhone (Apple's Translation framework, so iOS may ask to download a language the first time). To find a published title, only the book's title and author are sent to Wikidata. Translations and titles are cached on the iPhone.
 
-The app refreshes the snapshot each time it opens or comes to the foreground. The widget also tries to read the folder itself, and falls back to the app's copy.
+The widget moves to a new highlight every midnight on its own, without opening the app: it plans a week of days ahead and asks for a new plan every night. To get new highlights from your Mac, it tries to read the folder itself (for at most 3 seconds, so a slow iCloud download can't freeze it) and otherwise uses the app's copy. The app refreshes that copy each time it opens or comes to the foreground, and now and then in the background (Background App Refresh; iOS decides when).
 
 ### Snapshot format (`library.json`, format 1)
 

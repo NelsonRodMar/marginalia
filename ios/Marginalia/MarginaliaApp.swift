@@ -1,3 +1,4 @@
+import BackgroundTasks
 import SwiftUI
 import WidgetKit
 
@@ -23,6 +24,7 @@ struct MarginaliaApp: App {
                 .tint(.accent)
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { Task { await store.refresh() } }
+                    if phase == .background { BackgroundRefresh.schedule() }
                 }
                 .overlay {
                     if splash {
@@ -33,6 +35,29 @@ struct MarginaliaApp: App {
                     }
                 }
         }
+        .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
+            await BackgroundRefresh.run()
+        }
+    }
+}
+
+/// Now and then (iOS decides when), the app wakes in the background, imports the latest
+/// snapshot from iCloud Drive and refreshes the widget, so new highlights from the Mac
+/// show up without opening the app.
+enum BackgroundRefresh {
+    static let identifier = (Bundle.main.bundleIdentifier ?? "app.marginalia") + ".refresh"
+
+    static func schedule() {
+        let request = BGAppRefreshTaskRequest(identifier: identifier)
+        request.earliestBeginDate = Date(timeIntervalSinceNow: 4 * 3600)
+        try? BGTaskScheduler.shared.submit(request)
+    }
+
+    static func run() async {
+        schedule() // keep the chain going
+        guard Importer.hasFolder else { return }
+        _ = try? await Task.detached(priority: .background) { try Importer.refresh() }.value
+        WidgetCenter.shared.reloadAllTimelines()
     }
 }
 

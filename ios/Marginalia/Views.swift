@@ -44,7 +44,7 @@ struct RootView: View {
             }
             var t = Transaction()
             t.disablesAnimations = true
-            withTransaction(t) { path.removeLast() }
+            withTransaction(t) { _ = path.removeLast() }
             if let shelf = flight.sources[id] { flight.land(id, at: shelf, onShelf: true) }
         })
         #if DEBUG
