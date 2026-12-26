@@ -97,7 +97,7 @@ jobs:
         if: always()
         run: |
           if [ ! -f claude-verdict.txt ]; then
-            echo "::error::Claude did not record a verdict (is ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN set, and the Claude GitHub app installed?)"
+            echo "::error::Claude did not record a verdict. Either the setup is missing (the Claude GitHub app and an ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN secret), or this pull request changes this workflow: for safety, Claude only runs a review workflow identical to the one on main."
             exit 1
           fi
           verdict=$(head -n 1 claude-verdict.txt | tr -d '[:space:]')

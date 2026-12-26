@@ -238,7 +238,7 @@ API endpoints (all on `localhost`):
   - the iOS app and widget must build (on macOS, without signing).
 - **Claude review** (`.github/workflows/claude-review.yml`): Claude reads the change next to the README, runs the checks, and looks for bugs, regressions, behaviour that contradicts the README, user-visible changes without a README update, and personal data or secrets. It posts one comment on the pull request (updated on every push) and fails the check if it finds a blocking problem.
 
-Setup for the Claude review, once per repository: install the [Claude GitHub app](https://github.com/apps/claude) and add one repository secret, `ANTHROPIC_API_KEY` (an API key) or `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`, uses a Claude subscription). Pull requests from forks don't get secrets, so they aren't reviewed by Claude.
+Setup for the Claude review, once per repository: install the [Claude GitHub app](https://github.com/apps/claude) and add one repository secret, `ANTHROPIC_API_KEY` (an API key) or `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`, uses a Claude subscription). Pull requests from forks don't get secrets, so they aren't reviewed by Claude. For safety, Claude also only runs the review workflow as it is on `main`: a pull request that changes `claude-review.yml` itself (like the one that added it) isn't reviewed.
 
 Run the smoke test yourself with:
 
