@@ -1,6 +1,6 @@
 # ❦ Marginalia for iPhone & iPad
 
-A small SwiftUI app with a **daily-highlight widget**: every day, a new passage from your library on your Home Screen or Lock Screen. It opens on a paper-coloured launch screen with the Marginalia fleuron (light and dark). You can also browse your books on wooden shelves, like on the website (tap a book and its cover flies to its place on the book's page, and home again when you go back), and their highlights (in book order, by date, or only the ones with a note), search them, and **share a quote as an image card**:
+A small SwiftUI app with a **daily-highlight widget**: every day, a new passage from your library on your Home Screen or Lock Screen, in every size (including extra large on iPad). Tap it and the app opens right on that passage. It opens on a paper-coloured launch screen with the Marginalia fleuron (light and dark). You can also browse your books on wooden shelves, like on the website (tap a book and its cover flies to its place on the book's page, and home again when you go back), and their highlights (in book order, by date, or only the ones with a note), search them, and **share a quote as an image card**:
 - **Formats and styles:** the same as the website, Post 1:1, Story 9:16 and Wide 16:9, in Paper, Night, Cover or Terracotta, with or without your note.
 - **Translation:** *Language* translates the quote with Apple's **on-device** translator and uses the book's published title in that language from Wikidata. Translations are read-only, so what you share stays faithful to the book.
 - **Sharing:** *Share…* opens the iOS share sheet (Messages, Instagram, X, Photos…), or use *Copy image*.
@@ -14,6 +14,7 @@ It reads a **read-only snapshot** that Marginalia on your Mac writes to iCloud D
   <img src="../docs/screenshots/ios-book.jpg" width="23%" alt="A book page">
   <img src="../docs/screenshots/ios-share.jpg" width="23%" alt="Sharing a quote card">
   <img src="../docs/screenshots/ios-widgets.jpg" width="23%" alt="Widget sizes">
+  <br><img src="../docs/screenshots/ios-widget-ipad.jpg" width="72%" alt="The extra-large iPad widget">
 </p>
 
 ```
@@ -56,15 +57,15 @@ If the widget can't, a paid Apple Developer Program membership fixes it. That's 
 | `Shared/Importer.swift` | Copies the snapshot from the chosen folder into the App Group (coordinated reads also download iCloud files) |
 | `Shared/SharedStore.swift` | Where the copy lives (the App Group, or the app's own container as a fallback) |
 | `Shared/DailyPick.swift` | Today's highlight: the same in the app and the widget, and every highlight comes up once before any repeats |
-| `Shared/WidgetViews.swift` | The widget's views (small, medium, large, Lock Screen) |
-| `MarginaliaWidget/` | The widget: one timeline entry per day for a week |
+| `Shared/WidgetViews.swift` | The widget's views: small, medium, large, extra large (iPad), and the Lock Screen's rectangular, circular and inline |
+| `MarginaliaWidget/` | The widget: one timeline entry per day for a week, reloaded every night |
 | `Marginalia/` | The app: onboarding, library, book pages, settings |
 | `Marginalia/ShareSheet.swift`, `ShareCard.swift` | The share window and the quote card (rendered with `ImageRenderer`) |
 | `Marginalia/Wikidata.swift` | Published titles in other languages (same matching as the website) |
 
 **Privacy:** translation runs on the iPhone (Apple's Translation framework, so iOS may ask to download a language the first time). To find a published title, only the book's title and author are sent to Wikidata. Translations and titles are cached on the iPhone.
 
-The app refreshes the snapshot each time it opens or comes to the foreground. The widget also tries to read the folder itself, and falls back to the app's copy.
+The widget moves to a new highlight every midnight on its own, without opening the app: it plans a week of days ahead and asks for a new plan every night. To get new highlights from your Mac, it tries to read the folder itself (for at most 3 seconds, so a slow iCloud download can't freeze it) and otherwise uses the app's copy. The app refreshes that copy each time it opens or comes to the foreground, and now and then in the background (Background App Refresh; iOS decides when).
 
 ### Snapshot format (`library.json`, format 1)
 

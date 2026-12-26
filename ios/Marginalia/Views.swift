@@ -4,7 +4,6 @@ import UniformTypeIdentifiers
 struct RootView: View {
     @EnvironmentObject private var store: LibraryStore
     @State private var path: [String] = [] // book ids
-    @State private var focus: String?      // highlight id to scroll to
     @StateObject private var flight = CoverFlight()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -19,7 +18,7 @@ struct RootView: View {
             }
             .navigationDestination(for: String.self) { id in
                 if let book = store.book(id: id) {
-                    BookView(book: book, focus: focus, arriving: flight.hides(id))
+                    BookView(book: book, arriving: flight.hides(id))
                 } else {
                     ContentUnavailableView("Book not found", systemImage: "book.closed")
                 }
@@ -28,7 +27,7 @@ struct RootView: View {
         .overlay { CoverFlightOverlay() }
         .environmentObject(flight)
         .environment(\.bookOpener, BookOpener { id in
-            focus = nil
+            store.focusedHighlight = nil
             guard !reduceMotion, let book = store.book(id: id), flight.start(book) else {
                 path.append(id)
                 return
@@ -45,20 +44,36 @@ struct RootView: View {
             }
             var t = Transaction()
             t.disablesAnimations = true
-            withTransaction(t) { path.removeLast() }
+            withTransaction(t) { _ = path.removeLast() }
             if let shelf = flight.sources[id] { flight.land(id, at: shelf, onShelf: true) }
         })
         #if DEBUG
         .task { if let id = DebugSupport.openBook { path = [id] } }
         #endif
-        // Widget taps: marginalia://book/<bookId>?h=<highlightId>
-        .onOpenURL { url in
-            guard url.scheme == "marginalia", url.host() == "book" else { return }
-            let id = url.lastPathComponent
-            focus = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-                .queryItems?.first { $0.name == "h" }?.value
-            path = [id]
+        .onOpenURL(perform: openFromWidget)
+        #if DEBUG
+        .task {
+            guard let link = DebugSupport.openURL, let url = URL(string: link) else { return }
+            try? await Task.sleep(for: .seconds(3))
+            openFromWidget(url)
         }
+        #endif
+    }
+}
+
+extension RootView {
+    /// Widget taps: marginalia://book/<bookId>?h=<highlightId>. Goes straight to the book
+    /// page (no slide over the library) and scrolls to the passage, also when that book
+    /// is already open.
+    func openFromWidget(_ url: URL) {
+        guard url.scheme == "marginalia", url.host() == "book" else { return }
+        let id = url.lastPathComponent
+        store.focusedHighlight = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first { $0.name == "h" }?.value
+        store.focusRequest += 1
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) { if path != [id] { path = [id] } }
     }
 }
 
@@ -224,16 +239,20 @@ enum BookOrder: String, CaseIterable, Identifiable {
 
 struct BookView: View {
     let book: Book
-    var focus: String?
+    @EnvironmentObject private var store: LibraryStore
+    /// The passage to scroll to (from a widget tap), if it is in this book.
+    private var focus: String? {
+        guard let id = store.focusedHighlight, book.highlights.contains(where: { $0.id == id }) else { return nil }
+        return id
+    }
     @State private var veiled: Bool
     @State private var coverFrame: CGRect?
     @State private var pull: CGFloat = 0 // how far the edge swipe has pulled the page
     @EnvironmentObject private var flight: CoverFlight
     @Environment(\.bookOpener) private var opener
 
-    init(book: Book, focus: String? = nil, arriving: Bool = false) {
+    init(book: Book, arriving: Bool = false) {
         self.book = book
-        self.focus = focus
         _veiled = State(initialValue: arriving)
     }
     @State private var order: BookOrder = .book
@@ -299,8 +318,9 @@ struct BookView: View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { sharing = Pick(book: book, highlight: h) }
                 }
                 #endif
-                if let focus { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { withAnimation { proxy.scrollTo(focus, anchor: .center) } } }
+                scrollToFocus(proxy)
             }
+            .onChange(of: store.focusRequest) { scrollToFocus(proxy) }
             .sheet(item: $sharing) { pick in ShareSheet(pick: pick) }
             // Our own back button and edge swipe (the system ones can't be intercepted),
             // so going back always flies the cover home to its shelf.
@@ -337,6 +357,15 @@ struct BookView: View {
                     .accessibilityLabel("Library")
                 }
             }
+        }
+    }
+
+    private func scrollToFocus(_ proxy: ScrollViewProxy) {
+        guard let focus else { return }
+        // A filter or search left on this page could be hiding the passage.
+        if !shown.contains(where: { $0.id == focus }) { order = .book; query = "" }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            withAnimation { proxy.scrollTo(focus, anchor: .center) }
         }
     }
 
