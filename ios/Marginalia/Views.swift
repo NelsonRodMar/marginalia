@@ -362,6 +362,8 @@ struct BookView: View {
 
     private func scrollToFocus(_ proxy: ScrollViewProxy) {
         guard let focus else { return }
+        // A filter or search left on this page could be hiding the passage.
+        if !shown.contains(where: { $0.id == focus }) { order = .book; query = "" }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
             withAnimation { proxy.scrollTo(focus, anchor: .center) }
         }
