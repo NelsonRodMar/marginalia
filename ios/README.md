@@ -92,4 +92,4 @@ xcrun simctl launch booted <bundle id> -MarginaliaGallery YES                   
 xcrun simctl launch booted <bundle id> -MarginaliaImportPath … -MarginaliaOpenBook <book id> -MarginaliaShare <highlight id>
 ```
 
-Create a demo snapshot with `node scripts/demo-library.mjs /tmp/demo`. Run Marginalia on it with *Sync to iPhone & iPad* pointing to a folder.
+Create a demo snapshot with `node web/scripts/demo-library.mjs /tmp/demo`. Run Marginalia on it with *Sync to iPhone & iPad* pointing to a folder.

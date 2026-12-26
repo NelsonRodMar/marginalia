@@ -6,5 +6,6 @@
   "metadataCountry": "us",
   "deeplKey": "",
   "icloudExport": false,
-  "exportPath": ""
+  "exportPath": "",
+  "localName": true
 }

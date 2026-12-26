@@ -3,7 +3,7 @@
 // what the README promises (library, trims, settings, local-only API, live updates, covers).
 // Uses its own temporary data and config folders, so it never touches yours.
 //
-//   node scripts/smoke-test.mjs        (exit code 0 = everything passed)
+//   node web/scripts/smoke-test.mjs    (or `npm test`; exit code 0 = everything passed)
 
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -33,6 +33,7 @@ const server = spawn(process.execPath, ['--no-warnings', path.join(ROOT, 'server
     PORT: String(PORT),
     MARGINALIA_DATA_DIR: path.join(tmp, 'data'),
     MARGINALIA_CONFIG_DIR: tmp,
+    MARGINALIA_LOCAL_NAME: '0', // don't announce marginalia.local from a test run
   },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
@@ -91,6 +92,9 @@ try {
 
   console.log('Local-only API');
   check((await raw('/api/library', { Host: 'evil.example' })).status === 403, 'a foreign Host header is refused');
+  for (const name of ['marginalia.localhost', 'marginalia.local']) {
+    check((await raw('/api/library', { Host: `${name}:${PORT}` })).status === 200, `the ${name} address is accepted`);
+  }
   check((await post('/api/settings/validate', 'x', 'text/plain')).status === 415, 'POST without JSON is refused');
 
   console.log('Trim (only removes text, never adds)');

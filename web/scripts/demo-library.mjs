@@ -2,7 +2,7 @@
 // Creates a small demo library (public-domain classics) to try Marginalia without a Kindle:
 // a minimal Calibre-like metadata.db and a Kindle "My Clippings.txt".
 //
-//   node scripts/demo-library.mjs /tmp/marginalia-demo
+//   node web/scripts/demo-library.mjs /tmp/marginalia-demo
 //   CALIBRE_LIBRARY=/tmp/marginalia-demo CLIPPINGS_PATH="/tmp/marginalia-demo/My Clippings.txt" PORT=4330 npm start
 
 import fs from 'node:fs';

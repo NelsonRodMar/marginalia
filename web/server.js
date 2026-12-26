@@ -12,6 +12,7 @@ import { createEnricher } from './lib/enrich.js';
 import { createEdits } from './lib/edits.js';
 import { createTitleCache, deeplTranslate } from './lib/translate.js';
 import { exportSnapshot, validateExportDir, DEFAULT_EXPORT_DIR } from './lib/export.js';
+import { LOCAL_NAME, LOCALHOST_NAME, publishLocalName } from './lib/localname.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -168,7 +169,7 @@ function readBody(req) {
 // for writes (a cross-site form cannot send application/json without a CORS preflight).
 function isLocalHost(req) {
   const host = (req.headers.host || '').replace(/:\d+$/, '');
-  return ['localhost', '127.0.0.1', '[::1]'].includes(host);
+  return ['localhost', '127.0.0.1', '[::1]', LOCALHOST_NAME, LOCAL_NAME].includes(host);
 }
 
 function settingsPayload() {
@@ -383,6 +384,10 @@ server.on('error', (err) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`\n  📚 Marginalia is running at http://localhost:${PORT}`);
-  if (!startLibrary()) console.log(`     Open http://localhost:${PORT} to finish the setup.\n`);
+  // Also announce marginalia.local (macOS), unless turned off in config.json or for this run.
+  const named = config.localName && process.env.MARGINALIA_LOCAL_NAME !== '0' ? publishLocalName(PORT) : null;
+  const url = `http://${LOCALHOST_NAME}:${PORT}`;
+  console.log(`\n  📚 Marginalia is running at ${url}`);
+  console.log(`     (also ${named ? `${named} and ` : ''}http://localhost:${PORT})`);
+  if (!startLibrary()) console.log(`     Open ${url} to finish the setup.\n`);
 });

@@ -1,12 +1,10 @@
 {
-  "name": "marginalia",
-  "version": "1.0.0",
-  "description": "A beautiful local viewer for the Kindle & Calibre annotations in your Calibre library",
-  "type": "module",
+  "name": "marginalia-repo",
   "private": true,
-  "engines": { "node": ">=22.13" },
+  "description": "Marginalia: the website (web/) and the iPhone & iPad app (ios/). These scripts run the website from the top folder.",
   "scripts": {
-    "start": "node --no-warnings server.js",
-    "dev": "node --no-warnings --watch server.js"
+    "start": "npm --prefix web start",
+    "dev": "npm --prefix web run dev",
+    "test": "npm --prefix web test"
   }
 }
