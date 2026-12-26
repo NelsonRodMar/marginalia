@@ -21,10 +21,12 @@ struct DailyWidgetView: View {
         Group {
             if let pick = entry.pick {
                 switch family {
+                case .accessoryCircular: circular(pick)
                 case .accessoryRectangular: lockScreen(pick)
                 case .accessoryInline: Text(pick.highlight.text)
                 case .systemSmall: small(pick)
-                case .systemLarge, .systemExtraLarge: large(pick)
+                case .systemLarge: large(pick)
+                case .systemExtraLarge: extraLarge(pick)
                 default: medium(pick)
                 }
             } else {
@@ -119,6 +121,63 @@ struct DailyWidgetView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// iPad only: the book's cover (with its bookmark) beside a big quote, like an open book.
+    private func extraLarge(_ pick: Pick) -> some View {
+        HStack(alignment: .center, spacing: 28) {
+            if let cover = entry.cover {
+                Image(uiImage: cover).resizable().aspectRatio(2 / 3, contentMode: .fill)
+                    .frame(width: 168, height: 252)
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .overlay(alignment: .leading) {
+                        LinearGradient(colors: [.black.opacity(0.22), .clear, .white.opacity(0.12), .clear],
+                                       startPoint: .leading, endPoint: .trailing).frame(width: 12)
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        BookmarkRibbon(count: pick.book.highlights.count, width: 24).padding(.trailing, 18).offset(y: -4)
+                    }
+                    .shadow(color: .black.opacity(0.25), radius: 8, y: 5)
+                    .padding(.leading, 6)
+            }
+            VStack(alignment: .leading, spacing: 14) {
+                Text("“").font(.quote(54)).foregroundStyle(Color.accent.opacity(0.8)).frame(height: 26, alignment: .top)
+                Text(pick.highlight.text)
+                    .font(.quote(quoteSize(pick.highlight.text, short: 34, medium: 28, long: 23))).foregroundStyle(Color.ink)
+                    .minimumScaleFactor(0.5)
+                if let note = pick.highlight.note {
+                    Text(note).font(.quote(15).italic()).foregroundStyle(Color.inkSoft)
+                        .lineLimit(3)
+                        .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.noteFill, in: RoundedRectangle(cornerRadius: 10))
+                }
+                Spacer(minLength: 0)
+                HStack(spacing: 10) {
+                    Rectangle().fill(Color.accent).frame(width: 18, height: 2)
+                    byline(pick, size: 15)
+                    Spacer(minLength: 8)
+                    if let date = pick.highlight.addedDate {
+                        Text(date.formatted(date: .abbreviated, time: .omitted))
+                            .font(.system(size: 12)).foregroundStyle(Color.inkSoft)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// Lock Screen circle: the fleuron and how many passages today's book holds.
+    private func circular(_ pick: Pick) -> some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            VStack(spacing: -2) {
+                Text("❦").font(.system(size: 22, design: .serif))
+                Text("\(pick.book.highlights.count)").font(.system(size: 11, weight: .semibold)).opacity(0.8)
+            }
+        }
+        .widgetAccentable()
     }
 
     private func lockScreen(_ pick: Pick) -> some View {

@@ -10,7 +10,7 @@ struct DailyProvider: TimelineProvider {
 
     func getSnapshot(in context: Context, completion: @escaping (DailyEntry) -> Void) {
         let snapshot = SharedStore.load() ?? .sample
-        completion(entry(for: .now, snapshot: snapshot))
+        completion(entry(for: .now, snapshot: snapshot, family: context.family))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<DailyEntry>) -> Void) {
@@ -26,14 +26,16 @@ struct DailyProvider: TimelineProvider {
         let today = cal.startOfDay(for: .now)
         let entries = (0..<7).compactMap { offset -> DailyEntry? in
             guard let day = cal.date(byAdding: .day, value: offset, to: today) else { return nil }
-            return entry(for: offset == 0 ? .now : day, snapshot: snapshot)
+            return entry(for: offset == 0 ? .now : day, snapshot: snapshot, family: context.family)
         }
         completion(Timeline(entries: entries, policy: .atEnd))
     }
 
-    private func entry(for date: Date, snapshot: Snapshot) -> DailyEntry {
+    private func entry(for date: Date, snapshot: Snapshot, family: WidgetFamily) -> DailyEntry {
         let pick = DailyPick.pick(snapshot, on: date)
-        return DailyEntry(date: date, pick: pick, cover: pick.flatMap { CoverLoader.image(for: $0.book, maxPixel: 240) })
+        // The iPad's extra-large widget shows the cover big; the others only need a thumbnail.
+        let size = family == .systemExtraLarge ? 600 : 240
+        return DailyEntry(date: date, pick: pick, cover: pick.flatMap { CoverLoader.image(for: $0.book, maxPixel: size) })
     }
 }
 
@@ -44,7 +46,9 @@ struct DailyHighlightWidget: Widget {
         }
         .configurationDisplayName("Daily highlight")
         .description("A new passage from your library every day.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline])
+        // Every size: extra large only exists on iPad, and iOS ignores it on iPhone.
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge,
+                            .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
 

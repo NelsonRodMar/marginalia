@@ -39,6 +39,7 @@ enum DebugSupport {
 
 struct WidgetGalleryView: View {
     @EnvironmentObject private var store: LibraryStore
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var entry: DailyEntry {
         let snapshot = store.snapshot ?? .sample
@@ -51,11 +52,16 @@ struct WidgetGalleryView: View {
             VStack(spacing: 22) {
                 HStack(spacing: 22) {
                     tile(.systemSmall, width: 170, height: 170)
-                    tile(.accessoryRectangular, width: 160, height: 72, lock: true)
+                    VStack(spacing: 14) {
+                        tile(.accessoryRectangular, width: 160, height: 72, lock: true)
+                        tile(.accessoryCircular, width: 72, height: 72, lock: true)
+                    }
                 }
                 tile(.systemMedium, width: 364, height: 170)
                 tile(.systemLarge, width: 364, height: 382)
+                if sizeClass == .regular { tile(.systemExtraLarge, width: 715, height: 330) } // iPad only
             }
+
             .padding(.vertical, 30)
             .frame(maxWidth: .infinity)
         }
@@ -64,11 +70,11 @@ struct WidgetGalleryView: View {
 
     private func tile(_ family: WidgetFamily, width: CGFloat, height: CGFloat, lock: Bool = false) -> some View {
         DailyWidgetView(entry: entry, familyOverride: family)
-            .padding(lock ? 8 : 16)
+            .padding(lock ? (family == .accessoryCircular ? 0 : 8) : 16)
             .frame(width: width, height: height)
             .foregroundStyle(lock ? Color.white : Color.ink)
             .background(lock ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(Color.paper))
-            .clipShape(RoundedRectangle(cornerRadius: lock ? 14 : 22, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: family == .accessoryCircular ? 36 : lock ? 14 : 22, style: .continuous))
             .shadow(color: .black.opacity(0.2), radius: 10, y: 4)
     }
 }
