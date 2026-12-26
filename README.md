@@ -39,8 +39,9 @@ Everything runs on your computer. Nothing is uploaded, and there's no account. T
   <img src="docs/screenshots/ios-library.jpg" width="23%" alt="iPhone app: today's highlight and the library on wooden shelves">
   <img src="docs/screenshots/ios-book.jpg" width="23%" alt="iPhone app: a book page with highlights and a note">
   <img src="docs/screenshots/ios-share.jpg" width="23%" alt="iPhone app: sharing a quote as an image card">
-  <img src="docs/screenshots/ios-widgets.jpg" width="23%" alt="The daily-highlight widget in small, Lock Screen, medium and large sizes">
-  <br><sub><b>iPhone & iPad</b>: library, book page, quote cards and the daily-highlight widget (<a href="ios/README.md">ios/</a>)</sub>
+  <img src="docs/screenshots/ios-widgets.jpg" width="23%" alt="The daily-highlight widget in small, Lock Screen (rectangular and round), medium and large sizes">
+  <br><img src="docs/screenshots/ios-widget-ipad.jpg" width="72%" alt="The extra-large iPad widget: the book's cover with its bookmark ribbon beside a big quote, the note, and the date it was highlighted">
+  <br><sub><b>iPhone & iPad</b>: library, book page, quote cards and the daily-highlight widget in every size, including extra large on iPad (<a href="ios/README.md">ios/</a>)</sub>
 </p>
 
 <sub>The screenshots use the built-in demo library of public-domain classics. See <a href="#try-it-with-demo-data">Try it with demo data</a>.</sub>
@@ -77,7 +78,7 @@ Everything runs on your computer. Nothing is uploaded, and there's no account. T
 - **Cleaned-up clippings:** when you extend a highlight, the Kindle saves it again as a new entry. Marginalia keeps only the final version and attaches each note to its highlight.
 - **Highlights from Calibre's viewer:** highlights you made in Calibre's own e-book viewer appear too.
 - **Light and dark themes**, and it works on mobile.
-- **iPhone & iPad app with a daily widget** *(first version)*: turn on **Sync to iPhone & iPad** in Settings. Marginalia then keeps a read-only copy of your highlights in iCloud Drive, and the iOS app in [`ios/`](ios/README.md) shows a new one every day on your Home Screen. You can also browse your books on the same wooden shelves (tap one and its cover flies to its place on the book's page and back to its shelf, like on the website) and share quote cards (with translation) from the iPhone. Calibre stays on your Mac.
+- **iPhone & iPad app with a daily widget** *(first version)*: turn on **Sync to iPhone & iPad** in Settings. Marginalia then keeps a read-only copy of your highlights in iCloud Drive, and the iOS app in [`ios/`](ios/README.md) shows a new one every day on your Home Screen or Lock Screen, in every widget size (small, medium, large, extra large on iPad, and the Lock Screen's rectangle, circle and inline line). You can also browse your books on the same wooden shelves (tap one and its cover flies to its place on the book's page and back to its shelf, like on the website) and share quote cards (with translation) from the iPhone. Calibre stays on your Mac.
 
 ## Requirements
 
