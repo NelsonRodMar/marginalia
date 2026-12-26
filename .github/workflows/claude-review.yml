@@ -1,0 +1,108 @@
+# Claude reviews every pull request: does the code work, and does it do what the README
+# says? It runs the checks, reads the diff against the README, posts one comment with its
+# findings (updated on every push), and fails this check if it finds a blocking problem.
+#
+# Setup (once): install the Claude GitHub app on the repository (https://github.com/apps/claude)
+# and add ONE repository secret: ANTHROPIC_API_KEY (an API key from console.anthropic.com),
+# or CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`, uses your Claude subscription).
+name: Claude review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Claude review (works as the README says)
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Claude review
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_args: |
+            --model claude-opus-5-6
+            --max-turns 80
+            --permission-mode default
+            --allowedTools "Read,Glob,Grep,Write,Bash(node:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),mcp__github_inline_comment__create_inline_comment"
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+            BASE: origin/${{ github.event.pull_request.base.ref }}
+
+            You are the gatekeeper for pull requests on Marginalia. Your job is to stop code
+            from being merged if it is broken or does not work as the README describes.
+            The PR branch is checked out in the current directory.
+
+            About the project: a zero-dependency Node 24 server (server.js, lib/) with a
+            vanilla HTML/CSS/JS front end (public/) that shows a Calibre library's annotations
+            and Kindle highlights, plus an iPhone & iPad app with a widget (ios/, SwiftUI).
+            README.md describes the website, ios/README.md the app.
+
+            1. Understand the change: `gh pr view`, `gh pr diff`, and `git diff BASE...HEAD`.
+               Read README.md and ios/README.md, and the files the PR touches in full.
+            2. Run the checks and read their output:
+               - `node --check` on every changed .js/.mjs file
+               - `node scripts/smoke-test.mjs` (starts the real server on the demo library
+                 and tests what the README promises; it must pass)
+               You can't build the iOS app here (the "CI" workflow builds it on macOS);
+               review Swift changes by reading them carefully.
+            3. Review the change for:
+               - bugs, crashes, regressions in existing features, broken edge cases
+               - behaviour that contradicts README.md / ios/README.md, or features the
+                 README promises that this change breaks
+               - user-visible changes without a README update (the README must always
+                 describe the current version, and its screenshots must come from the demo
+                 library, never from someone's personal library)
+               - privacy and security: personal data (book titles from a real library,
+                 file paths, emails, Apple Team IDs or bundle IDs: those belong in the
+                 git-ignored ios/Config/Local.xcconfig), secrets, the API being reachable
+                 from other hosts, the DeepL key being sent to the page
+               Verify every finding against the code before reporting it. No style nits.
+            4. Decide: FAIL if there is at least one blocking problem (something broken,
+               not working as described, the smoke test failing, a missing README update
+               for a user-visible change, personal data or secrets). Otherwise PASS.
+            5. Report on the PR:
+               - For a problem on a specific line, use
+                 mcp__github_inline_comment__create_inline_comment with confirmed: true.
+               - Then post ONE summary comment with
+                 `gh pr comment <PR NUMBER> --edit-last --create-if-none --body-file <file>`
+                 (it updates your previous summary instead of adding a new one). Start it
+                 with "**Claude review: ✅ PASS**" or "**Claude review: ❌ FAIL**", then
+                 what you checked (including the smoke test result), the blocking problems,
+                 and optional suggestions, kept short.
+            6. Finally, write the file `claude-verdict.txt` in the current directory whose
+               first line is exactly PASS or FAIL. This decides whether the check passes.
+
+      - name: Verdict
+        if: always()
+        run: |
+          if [ ! -f claude-verdict.txt ]; then
+            echo "::error::Claude did not record a verdict. Either the setup is missing (the Claude GitHub app and an ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN secret), or this pull request changes this workflow: for safety, Claude only runs a review workflow identical to the one on main."
+            exit 1
+          fi
+          verdict=$(head -n 1 claude-verdict.txt | tr -d '[:space:]')
+          echo "Claude verdict: $verdict"
+          if [ "$verdict" != "PASS" ]; then
+            echo "::error::Claude found blocking problems: see its comment on the pull request."
+            exit 1
+          fi
