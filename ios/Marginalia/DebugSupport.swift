@@ -4,6 +4,7 @@
 //   -MarginaliaTapBook <id>          tap a book on the shelf after launch (to watch it open)
 //   -MarginaliaSlowMotion YES        play the cover flight 5× slower
 //   -MarginaliaTapBack YES           press Back 4 s after a book opens
+//   -MarginaliaOpenURL <url>         3 s after launch, open a widget link (marginalia://book/<id>?h=<id>)
 //   -MarginaliaOpenBook <id>         open a book;  -MarginaliaShare <highlight id>  then open its share window
 
 #if DEBUG
@@ -16,6 +17,7 @@ enum DebugSupport {
     static var openBook: String? { nonEmpty("MarginaliaOpenBook") }
     static var tapBook: String? { nonEmpty("MarginaliaTapBook") }
     @MainActor static var didTapBook = false
+    static var openURL: String? { nonEmpty("MarginaliaOpenURL") }
     static var tapBack: Bool { UserDefaults.standard.bool(forKey: "MarginaliaTapBack") }
     static var slowMotion: Double { UserDefaults.standard.bool(forKey: "MarginaliaSlowMotion") ? 5 : 1 }
     static var shareHighlight: String? { nonEmpty("MarginaliaShare") }

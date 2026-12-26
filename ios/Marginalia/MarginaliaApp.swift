@@ -42,6 +42,10 @@ final class LibraryStore: ObservableObject {
     @Published var error: String?
     @Published var isRefreshing = false
     @Published var hasFolder = Importer.hasFolder
+    /// The passage a widget tap asked for; the book page scrolls to it and highlights it.
+    @Published var focusedHighlight: String?
+    /// Bumped on every widget tap, so the same passage is scrolled to again.
+    @Published var focusRequest = 0
 
     var lastImport: Date? { SharedStore.defaults.object(forKey: "lastImport") as? Date }
 

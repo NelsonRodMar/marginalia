@@ -123,7 +123,7 @@ struct DailyWidgetView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    /// iPad only: the book's cover (with its bookmark) beside a big quote, like an open book.
+    /// iPad only: the book's cover beside a big quote, like an open book.
     private func extraLarge(_ pick: Pick) -> some View {
         HStack(alignment: .center, spacing: 28) {
             if let cover = entry.cover {
@@ -133,9 +133,6 @@ struct DailyWidgetView: View {
                     .overlay(alignment: .leading) {
                         LinearGradient(colors: [.black.opacity(0.22), .clear, .white.opacity(0.12), .clear],
                                        startPoint: .leading, endPoint: .trailing).frame(width: 12)
-                    }
-                    .overlay(alignment: .topTrailing) {
-                        BookmarkRibbon(count: pick.book.highlights.count, width: 24).padding(.trailing, 18).offset(y: -4)
                     }
                     .shadow(color: .black.opacity(0.25), radius: 8, y: 5)
                     .padding(.leading, 6)
@@ -168,16 +165,14 @@ struct DailyWidgetView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// Lock Screen circle: the fleuron and how many passages today's book holds.
+    /// Lock Screen circle: just the fleuron; tapping it opens today's highlight.
     private func circular(_ pick: Pick) -> some View {
         ZStack {
             AccessoryWidgetBackground()
-            VStack(spacing: -2) {
-                Text("❦").font(.system(size: 22, design: .serif))
-                Text("\(pick.book.highlights.count)").font(.system(size: 11, weight: .semibold)).opacity(0.8)
-            }
+            Text("❦").font(.system(size: 26, design: .serif))
         }
         .widgetAccentable()
+        .accessibilityLabel("Today’s highlight, from \(pick.book.title)")
     }
 
     private func lockScreen(_ pick: Pick) -> some View {
