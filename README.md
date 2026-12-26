@@ -59,6 +59,7 @@ Everything runs on your computer. Nothing is uploaded, and there's no account. T
 - [Privacy](#privacy)
 - [Troubleshooting](#troubleshooting)
 - [Project structure](#project-structure)
+- [Checks on every pull request](#checks-on-every-pull-request)
 
 ---
 
@@ -205,6 +206,8 @@ public/trim.js       The trim editor
 public/translate.js  Language detection and translation (Chrome on-device or DeepL)
 ios/                 iPhone & iPad app and daily-highlight widget (SwiftUI, see ios/README.md)
 scripts/demo-library.mjs  Creates a demo library to try the app
+scripts/smoke-test.mjs    End-to-end test of the server on the demo library
+.github/workflows/   Checks run on every pull request (see below)
 docs/screenshots/    Images used in this README (taken from the demo library)
 config.json          Your settings (created by the setup screen, git-ignored)
 data/                Cached book details, covers and your trims (git-ignored)
@@ -224,3 +227,23 @@ API endpoints (all on `localhost`):
 | POST | `/api/export` | Write the iPhone snapshot now (when *Sync to iPhone & iPad* is on) |
 | POST | `/api/book-title` | The book's published title in a language: `{"bookId", "lang"}` (Wikidata) |
 | GET | `/cover/:calibreId`, `/cover/web/:id` | Cover images |
+
+## Checks on every pull request
+
+`main` is protected: changes arrive through pull requests, and two GitHub Actions check each one.
+
+- **CI** (`.github/workflows/ci.yml`), automatic:
+  - every JavaScript file must parse;
+  - `scripts/smoke-test.mjs` builds the demo library, starts the real server on it and checks what this README promises: the library loads, books without annotations are hidden, trims can only remove text and can be undone, settings never return the DeepL key, the API refuses other hosts and non-JSON posts, files outside `public/` aren't served, live updates stream;
+  - the iOS app and widget must build (on macOS, without signing).
+- **Claude review** (`.github/workflows/claude-review.yml`): Claude reads the change next to the README, runs the checks, and looks for bugs, regressions, behaviour that contradicts the README, user-visible changes without a README update, and personal data or secrets. It posts one comment on the pull request (updated on every push) and fails the check if it finds a blocking problem.
+
+Setup for the Claude review, once per repository: install the [Claude GitHub app](https://github.com/apps/claude) and add one repository secret, `ANTHROPIC_API_KEY` (an API key) or `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`, uses a Claude subscription). Pull requests from forks don't get secrets, so they aren't reviewed by Claude. For safety, Claude also only runs the review workflow as it is on `main`: a pull request that changes `claude-review.yml` itself (like the one that added it) isn't reviewed.
+
+Run the smoke test yourself with:
+
+```sh
+node scripts/smoke-test.mjs
+```
+
+It uses its own temporary data and settings (via `MARGINALIA_DATA_DIR` and `MARGINALIA_CONFIG_DIR`), so it never touches yours.

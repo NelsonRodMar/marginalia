@@ -1,0 +1,44 @@
+# Automatic checks on every pull request (and on main): the website's code parses and
+# works end to end on the demo library, and the iOS app and widget build.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  website:
+    name: Website (syntax + smoke test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Syntax check
+        run: for f in server.js lib/*.js public/*.js scripts/*.mjs; do node --check "$f"; done
+      - name: Smoke test on the demo library
+        run: node scripts/smoke-test.mjs
+
+  ios:
+    name: iOS app and widget (build)
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Build for the Simulator (no signing)
+        run: >
+          xcodebuild -project ios/Marginalia.xcodeproj -target Marginalia
+          -sdk iphonesimulator -configuration Debug
+          CODE_SIGNING_ALLOWED=NO build
